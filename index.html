@@ -161,9 +161,9 @@ input:focus{border-color:#8f7bff;box-shadow:0 0 0 3px rgba(143,123,255,.25)}
 .welcome{background:linear-gradient(135deg,rgba(255,179,71,.18),rgba(124,92,255,.2))}
 
 /* bottom nav */
-nav{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--safe-b));width:min(92vw,420px);display:grid;grid-template-columns:repeat(3,1fr);
+nav{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--safe-b));width:min(94vw,460px);display:grid;grid-template-columns:repeat(4,1fr);/* v2.2: 4 tabs */
   padding:6px;border-radius:24px;background:rgba(18,15,36,.72);border:1px solid var(--line);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 20px 50px -20px #000}
-nav .ind{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/3);border-radius:18px;background:linear-gradient(135deg,rgba(124,92,255,.55),rgba(255,61,139,.45));transition:transform .5s cubic-bezier(.3,1.3,.5,1)}
+nav .ind{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/4);border-radius:18px;background:linear-gradient(135deg,rgba(124,92,255,.55),rgba(255,61,139,.45));transition:transform .5s cubic-bezier(.3,1.3,.5,1)}
 nav button{position:relative;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;color:var(--dim);transition:color .3s}
 nav button.on{color:#fff}
 nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -176,6 +176,33 @@ nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;st
 .modal .card{max-width:380px;width:100%}
 .modal h3{font-size:17px;margin-bottom:6px}
 .modal p{color:var(--dim);font-size:13.5px;margin-bottom:16px}
+/* v2.2: automation, timer badges, activity */
+.tb{position:absolute;left:16px;top:78px;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px;background:rgba(0,0,0,.35);display:none}
+.tb.on{display:inline-block;animation:rise .4s both}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.row:last-child{border:0}
+.row b{font-weight:600;font-size:14.5px}.row small{display:block;color:var(--dim);font-size:12.5px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:38px;padding:7px 12px;border-radius:12px;background:var(--glass2);border:1px solid var(--line);font-size:13px;font-weight:600;transition:.2s}
+.chip.on{background:linear-gradient(135deg,#7c5cff,#ff3d8b);border-color:transparent}
+.chip:active{transform:scale(.95)}
+.seg{display:inline-flex;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.seg button{padding:7px 12px;font-size:12.5px;font-weight:600;color:var(--dim)}
+.seg button.on{background:rgba(255,255,255,.14);color:#fff}
+select{width:100%;height:48px;border-radius:14px;padding:0 12px;font-size:16px;background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--ink)}
+input[type=time]{color-scheme:dark}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tgl{position:relative;width:52px;height:30px;flex:none}
+.tgl input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.tgl span{position:absolute;inset:0;border-radius:99px;background:rgba(255,255,255,.14);transition:.3s;pointer-events:none}
+.tgl span::after{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.tgl input:checked+span{background:linear-gradient(135deg,#3ee8a5,#0f9d8c)}
+.tgl input:checked+span::after{transform:translateX(22px)}
+.act{display:flex;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.act:last-child{border:0}
+.act i{font-style:normal;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;flex:none;color:#0b0a14}
+.act span{flex:1}.act small{color:var(--dim);font-size:11.5px;flex:none}
+.empty{color:var(--dim);font-size:13px;padding:6px 0}
 /* v2.1: install button + installed badge */
 .install{display:none;width:100%;margin-bottom:16px}
 .install.show{display:block;animation:rise .6s both}
@@ -211,6 +238,32 @@ nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;st
 
     <div class="sec-t"><h3>Scenes</h3><span>One tap, many switches</span></div>
     <div class="scenes" id="scenes"></div>
+
+    <!-- v2.2: recent activity (voice, app, Google/Bixby, timers, schedules) -->
+    <div class="sec-t"><h3>Recent activity</h3><span id="actClear" style="cursor:pointer">Clear</span></div>
+    <div class="card" id="activity"></div>
+  </section>
+
+  <!-- v2.2: AUTOMATE page -->
+  <section class="page" id="p-auto">
+    <div class="sec-t" style="margin-top:0"><h3>Timers</h3><span>Runs on the ESP32, even if your phone is off</span></div>
+    <div class="card" id="timers"></div>
+
+    <div class="sec-t"><h3>Daily schedules</h3><span id="espClock">ESP32 clock: —</span></div>
+    <div class="card" id="schedList"></div>
+    <form class="card" id="schedForm" autocomplete="off">
+      <h3 style="font-size:15px;margin-bottom:4px">Add a schedule</h3>
+      <div class="grid2">
+        <div><label for="sDev">Device</label><select id="sDev"><option value="1">Light</option><option value="2">Fan</option><option value="3">Ceiling</option><option value="4">TV</option><option value="0">All devices</option></select></div>
+        <div><label for="sAct">Action</label><select id="sAct"><option value="on">Turn on</option><option value="off">Turn off</option></select></div>
+      </div>
+      <label for="sTime">Time</label><input id="sTime" type="time" value="18:30">
+      <label>Days</label><div class="chips" id="sDays"></div>
+      <button class="btn pri" type="submit" style="width:100%;margin-top:16px">Save schedule</button>
+    </form>
+
+    <div class="sec-t"><h3>Power cut</h3><span>Saved on the ESP32</span></div>
+    <div class="card"><div class="row"><span><b>Restore after power cut</b><small>When power returns, switch devices back to how they were</small></span><label class="tgl"><input type="checkbox" id="restoreSw" aria-label="Restore after power cut"><span></span></label></div></div>
   </section>
 
   <!-- DIAGNOSE -->
@@ -264,7 +317,7 @@ nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;st
       <p class="hint" id="installState" style="margin:0 0 8px"></p><!-- v2.1: shows whether the app is installed -->
       <details><summary>Install on your phone</summary>
         <ol><li>Open this page in Chrome on Android.</li><li>Tap the <b>Install Bujji Home app</b> button on Home, or Chrome ⋮ → <b>Install app</b> (older Chrome: <b>Add to Home screen</b> → <b>Install</b>).</li><li>Open Bujji Home from the home screen. It runs full screen like an app.</li></ol></details>
-      <details><summary>About</summary><p>Bujji Home app v2.1 · ESP32 + VC-02 voice + 4 relays. Works anywhere through the free EMQX Cloud Serverless broker.</p></details>
+      <details><summary>About</summary><p>Bujji Home app v2.2 · ESP32 + VC-02 voice + 4 relays. Works anywhere through the free EMQX Cloud Serverless broker.</p></details>
     </div>
   </section>
 </div>
@@ -272,6 +325,7 @@ nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;st
 <nav id="nav">
   <span class="ind" id="ind"></span>
   <button class="on" data-p="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Home</button>
+  <button data-p="auto"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>Automate</button><!-- v2.2 -->
   <button data-p="diag"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg>Diagnose</button>
   <button data-p="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
 </nav>
@@ -317,6 +371,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 $('grid').innerHTML = DEVICES.map((d,i) => `
   <button class="dev ${d.c}" id="dev${i}" data-i="${i}" aria-pressed="false">
     <span class="sw"></span>
+    <span class="tb" id="tb${i}"></span>
     <span class="ico"><svg viewBox="0 0 24 24">${d.svg}</svg></span>
     <span><span class="nm">${d.n}</span><br><span class="st" id="st${i}">—</span></span>
   </button>`).join('');
@@ -363,7 +418,7 @@ function render(){
     const on = pending[i] ? pending[i].want : !!r[i];
     const el=$('dev'+i); el.classList.toggle('on',on); el.classList.toggle('busy',!!pending[i]);
     el.setAttribute('aria-pressed',on);
-    $('st'+i).textContent = espOnline===false ? 'Unavailable' : pending[i] ? (on?'Turning on…':'Turning off…') : (on?'On':'Off');
+    $('st'+i).textContent = espOnline===false ? 'Unavailable' : pending[i] ? (on?'Turning on…':'Turning off…') : (on?'On':'Off') + usageText(i);   // v2.2: usage today
   });
   const nOn = r.reduce((a,b)=>a+(b?1:0),0);
   $('ring').style.setProperty('--p', nOn*25); $('ring').style.background = `conic-gradient(#ffb347 ${nOn*25}%, rgba(255,255,255,.08) 0)`;
@@ -376,6 +431,7 @@ function render(){
   const pill=$('pill'); pill.className='pill '+(brokerOk&&espOnline?'ok': brokerOk?'mid':'');
   $('pillTxt').textContent = brokerOk&&espOnline ? 'Home online' : brokerOk ? 'Cloud only' : 'Offline';
   renderDiag();
+  renderAuto();   // v2.2
 }
 
 function renderDiag(){
@@ -404,7 +460,8 @@ function renderDiag(){
     ['Uptime', fmtUp(s.up)], ['ESP32 IP', s.ip||'—'], ['WiFi', s.ssid||'—'],
     ['Free memory', s.heap? Math.round(s.heap/1024)+' KB':'—'], ['VC-02 bytes', s.vc!=null?s.vc:'—'],
     ['Last voice', s.voice||'—'], ['Ping', latency!=null? latency+' ms':'—'],
-    ['Cloud reconnects', s.reconn!=null?s.reconn:'—'], ['Firmware', s.fw?('v'+s.fw):'—']
+    ['Cloud reconnects', s.reconn!=null?s.reconn:'—'], ['Firmware', s.fw?('v'+s.fw):'—'],
+    ['ESP32 clock', s.time||'not synced yet'], ['Power-cut restore', s.restore==null?'—':(s.restore?'On':'Off')]   // v2.2
   ];
   $('stats').innerHTML = stats.map(x=>`<div class="stat"><small>${x[0]}</small><b>${x[2]?x[1]:esc(x[1])}</b></div>`).join('');
 }
@@ -436,6 +493,7 @@ function connect(){
       if(espOnline==null) espOnline=true;
     }
     else if(topic.endsWith('/log')){
+      addActivity(msg);   // v2.2
       if(msg==='pong' && pingAt){ latency = Date.now()-pingAt; pingAt=0; toast('ESP32 replied in '+latency+' ms'); }
       log('ESP32: '+msg);
     }
@@ -471,7 +529,7 @@ $('bRestart').onclick = async ()=>{ if(await ask('Restart ESP32?','All relays tu
 $('logClear').onclick = ()=>{ $('log').innerHTML=''; };
 
 /* nav */
-const pages=['home','diag','set'];
+const pages=['home','auto','diag','set'];   // v2.2
 function go(p){
   pages.forEach(x=>$('p-'+x).classList.toggle('on',x===p));
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
@@ -493,6 +551,100 @@ $('bForget').onclick = async ()=>{ if(await ask('Forget settings?','Removes the 
 window.addEventListener('online', ()=>{ log('Phone back online'); render(); });
 window.addEventListener('offline', ()=>{ log('Phone lost internet'); render(); });
 setInterval(renderDiag, 5000);
+
+
+/* ================= v2.2: AUTOMATION, USAGE, ACTIVITY ================= */
+const DNAME = ['All devices','Light','Fan','Ceiling','TV'];
+const DAYS = ['S','M','T','W','T','F','S'];   // bit0 = Sunday
+const hasAuto = () => st && Array.isArray(st.timers);
+function fmtMin(sec){ sec=Math.max(0,Math.round(sec)); const h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), s2=sec%60;
+  return h? h+'h '+String(m).padStart(2,'0')+'m' : m+':'+String(s2).padStart(2,'0'); }
+function timerLeft(i){ if(!hasAuto() || !st.timers[i]) return 0; return Math.max(0, st.timers[i] - (Date.now()-lastStateAt)/1000); }
+function usageText(i){ if(!st || !Array.isArray(st.use) || !st.use[i]) return ''; const u=st.use[i]+(st.r&&st.r[i]?(Date.now()-lastStateAt)/1000:0);
+  const h=Math.floor(u/3600), m=Math.floor(u%3600/60); return ' · ' + (h? h+'h '+m+'m' : m+'m') + ' today'; }
+function daysText(d){ if(d===127) return 'Every day'; if(d===62) return 'Mon–Fri'; if(d===65) return 'Weekends';
+  return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].filter((_,k)=>d&(1<<k)).join(', '); }
+function parseSched(){ if(!st || !st.sched) return []; return st.sched.split(';').filter(Boolean).map(x=>{ const v=x.split(',').map(Number);
+  return {slot:v[0],dev:v[1],state:v[2],h:v[3],m:v[4],days:v[5],en:v[6]}; }).sort((a,b)=>a.h*60+a.m-(b.h*60+b.m)); }
+
+const timerAct = [0,0,0,0];   // per device: 0 = turn off, 1 = turn on (what the timer will do)
+function renderTimers(){
+  DEVICES.forEach((d,i)=>{ const left=timerLeft(i), b=$('tb'+i); if(!b) return;
+    b.classList.toggle('on', left>0); if(left>0) b.textContent='⏱ '+fmtMin(left)+' → '+(st.tstate[i]?'on':'off'); });
+  if(!$('p-auto').classList.contains('on')) return;
+  DEVICES.forEach((d,i)=>{ const el=$('tl'+i); if(!el) return; const left=timerLeft(i);
+    el.textContent = left>0 ? 'Turns '+(st.tstate[i]?'on':'off')+' in '+fmtMin(left) : 'No timer'; const c=$('tc'+i); if(c) c.hidden = !(left>0); });
+}
+function renderAuto(){
+  $('espClock').textContent = 'ESP32 clock: ' + (st && st.time ? st.time : '—');
+  if(!hasAuto()){
+    const msg = '<p class="empty">'+(espOnline? 'Update the ESP32 to firmware v2.2 to use timers and schedules.' : 'Waiting for the ESP32…')+'</p>';
+    $('timers').innerHTML = msg; $('schedList').innerHTML = msg; renderTimers(); return;
+  }
+  if(!$('timers').dataset.built){
+    $('timers').innerHTML = DEVICES.map((d,i)=>`<div class="row"><span><b>${d.n}</b><small id="tl${i}">No timer</small></span>
+      <span class="seg" data-i="${i}"><button type="button" class="${timerAct[i]?'':'on'}" data-a="0">Turn off</button><button type="button" class="${timerAct[i]?'on':''}" data-a="1">Turn on</button></span>
+      <span class="chips" style="width:100%">${[15,30,60,120].map(m=>`<button type="button" class="chip" data-i="${i}" data-m="${m}">${m<60?m+' min':(m/60)+' h'}</button>`).join('')}
+      <button type="button" class="chip" data-i="${i}" data-m="custom">Custom</button><button type="button" class="chip" id="tc${i}" data-i="${i}" data-m="cancel" hidden>Cancel</button></span></div>`).join('');
+    $('timers').dataset.built='1';
+  }
+  const list = parseSched();
+  $('schedList').innerHTML = list.length ? list.map(x=>`<div class="row"><span><b>${String(x.h).padStart(2,'0')}:${String(x.m).padStart(2,'0')} · ${DNAME[x.dev]} ${x.state?'on':'off'}</b><small>${daysText(x.days)}</small></span>
+      <span style="display:flex;gap:10px;align-items:center"><label class="tgl"><input type="checkbox" data-en="${x.slot}" ${x.en?'checked':''} aria-label="Enable schedule"><span></span></label>
+      <button type="button" class="chip" data-del="${x.slot}">Delete</button></span></div>`).join('')
+    : '<p class="empty">No schedules yet. Add one below — for example, Light on at 18:30 every day.</p>';
+  $('restoreSw').checked = !!st.restore;
+  renderTimers();
+}
+$('timers').addEventListener('click', async e=>{
+  const sg=e.target.closest('.seg button');
+  if(sg){ const i=+sg.parentNode.dataset.i; timerAct[i]=+sg.dataset.a; sg.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===sg)); return; }
+  const c=e.target.closest('.chip'); if(!c) return; const i=+c.dataset.i, m=c.dataset.m;
+  if(m==='cancel'){ if(send('timer:'+(i+1)+':cancel')) toast(DEVICES[i].n+' timer cancelled'); return; }
+  let mins = +m;
+  if(m==='custom'){ mins = await askNumber('Custom timer', 'Minutes until '+DEVICES[i].n+' turns '+(timerAct[i]?'on':'off')+' (1–1440)'); if(!mins) return; }
+  if(send('timer:'+(i+1)+':'+(timerAct[i]?'on':'off')+':'+Math.round(mins*60))){ toast(DEVICES[i].n+' turns '+(timerAct[i]?'on':'off')+' in '+mins+' min'); if(navigator.vibrate) navigator.vibrate(10); }
+});
+let sDays = 127;
+function drawDays(){ $('sDays').innerHTML = DAYS.map((d,k)=>`<button type="button" class="chip ${sDays&(1<<k)?'on':''}" data-k="${k}" aria-label="${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][k]}">${d}</button>`).join(''); }
+$('sDays').addEventListener('click', e=>{ const c=e.target.closest('.chip'); if(!c) return; const nd = sDays ^ (1<<+c.dataset.k); if(nd){ sDays=nd; drawDays(); } });
+$('schedForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  if(!hasAuto()){ toast('Update the ESP32 to v2.2 first'); return; }
+  const used = parseSched().map(x=>x.slot); const slot=[0,1,2,3,4,5,6,7].find(k=>!used.includes(k));
+  if(slot==null){ toast('Max 8 schedules — delete one first'); return; }
+  const [h,m] = ($('sTime').value||'18:30').split(':').map(Number);
+  if(send(['sched','set',slot,$('sDev').value,$('sAct').value,h,m,sDays,1].join(':'))) toast('Schedule saved on the ESP32');
+});
+$('schedList').addEventListener('click', e=>{ const d=e.target.closest('[data-del]'); if(d && send('sched:del:'+d.dataset.del)) toast('Schedule deleted'); });
+$('schedList').addEventListener('change', e=>{ const t=e.target.closest('[data-en]'); if(!t) return; const x=parseSched().find(v=>v.slot==t.dataset.en); if(!x) return;
+  send(['sched','set',x.slot,x.dev,x.state?'on':'off',x.h,x.m,x.days,t.checked?1:0].join(':')); });
+$('restoreSw').addEventListener('change', e=>{ if(!send('restore:'+(e.target.checked?'on':'off'))) e.target.checked=!e.target.checked; else toast('Power-cut restore '+(e.target.checked?'on':'off')); });
+function askNumber(title, text){
+  return new Promise(res=>{ $('mT').textContent=title; $('mP').innerHTML=esc(text)+'<input id="mNum" type="number" min="1" max="1440" inputmode="numeric" style="margin-top:12px" value="45">';
+    $('modal').classList.add('show'); setTimeout(()=>{ const n=$('mNum'); if(n) n.focus(); },50);
+    const done=v=>{ $('modal').classList.remove('show'); $('mYes').onclick=$('mNo').onclick=null; res(v); };
+    $('mYes').onclick=()=>{ const v=Math.round(+$('mNum').value); done(v>=1&&v<=1440?v:0); }; $('mNo').onclick=()=>done(0); });
+}
+
+/* activity history (kept on this phone, last 40) */
+const SRC = {voice:['Voice','#ffb347'], app:['App','#8f7bff'], web:['Web','#9a97b8'], assistant:['Google/Bixby','#3fd8ff'], timer:['Timer','#ff7ac6'], schedule:['Schedule','#43f0b0']};
+let activity = []; try{ activity = JSON.parse(localStorage.getItem('bujji.activity')||'[]'); }catch(e){}
+function addActivity(msg){
+  const m = /^(voice|app|web|assistant|timer|schedule): (.+)$/.exec(msg); if(!m) return;
+  activity.unshift({t:Date.now(), s:m[1], x:m[2]}); activity = activity.slice(0,40);
+  try{ localStorage.setItem('bujji.activity', JSON.stringify(activity)); }catch(e){}
+  renderActivity();
+}
+function ago(t){ const s=Math.round((Date.now()-t)/1000); return s<60?'now': s<3600? Math.floor(s/60)+'m ago' : s<86400? Math.floor(s/3600)+'h ago' : Math.floor(s/86400)+'d ago'; }
+function renderActivity(){
+  $('activity').innerHTML = activity.length ? activity.slice(0,8).map(a=>`<div class="act"><i style="background:${(SRC[a.s]||SRC.app)[1]}">${(SRC[a.s]||SRC.app)[0]}</i><span>${esc(a.x)}</span><small>${ago(a.t)}</small></div>`).join('')
+    : '<p class="empty">Switch something by voice, app, Google or Bixby and it shows up here.</p>';
+}
+$('actClear').onclick = ()=>{ activity=[]; try{ localStorage.removeItem('bujji.activity'); }catch(e){} renderActivity(); };
+drawDays(); renderActivity();
+setInterval(()=>{ renderTimers(); }, 1000);
+setInterval(()=>{ renderActivity(); render(); }, 30000);
 
 /* start */
 greet(); fillForm(); render();
