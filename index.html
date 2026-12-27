@@ -313,11 +313,31 @@ input[type=time]{color-scheme:dark}
       </div>
       <p class="hint">Topics used: <code id="topicHint">gkhome/gangadhar-house/…</code></p>
     </form>
+    <!-- v2.3: change the ESP32's WiFi from the app -->
+    <div class="card" id="wifiCard">
+      <h3 style="font-size:15px;margin-bottom:2px">ESP32 WiFi</h3>
+      <p class="hint" style="margin:0 0 6px" id="wifiNow">Connected to: —</p>
+      <div id="wifiList"></div>
+      <form id="wifiForm" autocomplete="off">
+        <label for="wSsid">WiFi name (2.4 GHz)</label>
+        <input id="wSsid" maxlength="32" spellcheck="false" autocapitalize="off" list="wScanList" placeholder="Home WiFi or hotspot name">
+        <datalist id="wScanList"></datalist>
+        <div class="chips" id="wScan" style="margin-top:8px"></div>
+        <label for="wPass">Password</label>
+        <input id="wPass" type="password" maxlength="63" spellcheck="false" autocapitalize="off" autocomplete="new-password">
+        <div class="actions" style="margin-top:14px">
+          <button class="btn pri" type="submit" data-now="1">Save &amp; switch now</button>
+          <button class="btn" type="submit" data-now="0">Save for later</button>
+        </div>
+        <button class="btn" type="button" id="wScanBtn" style="width:100%;margin-top:10px">Scan for WiFi near the ESP32</button>
+      </form>
+      <p class="hint">The ESP32 keeps up to 4 networks and uses whichever is in range. If none works, it opens its own hotspot <code>BujjiHome-Setup</code> (password <code>bujjihome</code>): join it on your phone and the WiFi page opens, or go to <code>192.168.4.1/wifi</code>.</p>
+    </div>
     <div class="card">
       <p class="hint" id="installState" style="margin:0 0 8px"></p><!-- v2.1: shows whether the app is installed -->
       <details><summary>Install on your phone</summary>
         <ol><li>Open this page in Chrome on Android.</li><li>Tap the <b>Install Bujji Home app</b> button on Home, or Chrome ⋮ → <b>Install app</b> (older Chrome: <b>Add to Home screen</b> → <b>Install</b>).</li><li>Open Bujji Home from the home screen. It runs full screen like an app.</li></ol></details>
-      <details><summary>About</summary><p>Bujji Home app v2.2 · ESP32 + VC-02 voice + 4 relays. Works anywhere through the free EMQX Cloud Serverless broker.</p></details>
+      <details><summary>About</summary><p>Bujji Home app v2.3 · ESP32 + VC-02 voice + 4 relays. Works anywhere through the free EMQX Cloud Serverless broker.</p></details>
     </div>
   </section>
 </div>
@@ -432,6 +452,7 @@ function render(){
   $('pillTxt').textContent = brokerOk&&espOnline ? 'Home online' : brokerOk ? 'Cloud only' : 'Offline';
   renderDiag();
   renderAuto();   // v2.2
+  renderWifi();   // v2.3
 }
 
 function renderDiag(){
@@ -493,6 +514,7 @@ function connect(){
       if(espOnline==null) espOnline=true;
     }
     else if(topic.endsWith('/log')){
+      if(msg.startsWith('wifiscan:')){ showScan(msg.slice(9)); render(); return; }   // v2.3
       addActivity(msg);   // v2.2
       if(msg==='pong' && pingAt){ latency = Date.now()-pingAt; pingAt=0; toast('ESP32 replied in '+latency+' ms'); }
       log('ESP32: '+msg);
@@ -645,6 +667,40 @@ $('actClear').onclick = ()=>{ activity=[]; try{ localStorage.removeItem('bujji.a
 drawDays(); renderActivity();
 setInterval(()=>{ renderTimers(); }, 1000);
 setInterval(()=>{ renderActivity(); render(); }, 30000);
+
+
+/* ================= v2.3: ESP32 WIFI FROM THE APP ================= */
+const US = '\x1f';   // field separator the firmware expects (keeps upper/lower case)
+function renderWifi(){
+  const nets = st && Array.isArray(st.nets) ? st.nets : null;
+  $('wifiNow').textContent = 'Connected to: ' + (st && st.ssid ? st.ssid : '—');
+  if(!nets){ $('wifiList').innerHTML = '<p class="empty">'+(espOnline?'Update the ESP32 to firmware v2.3 to manage WiFi here.':'Waiting for the ESP32…')+'</p>'; return; }
+  $('wifiList').innerHTML = nets.length ? nets.map(n=>`<div class="row"><span><b>${esc(n)}</b><small>${st.ssid===n?'In use now':'Saved'}</small></span>
+      <button type="button" class="chip" data-wdel="${esc(n)}">Remove</button></div>`).join('') : '<p class="empty">No saved networks yet.</p>';
+}
+function showScan(json){
+  let list=[]; try{ list = JSON.parse(json); }catch(e){}
+  list = [...new Set(list.filter(Boolean))];
+  $('wScanList').innerHTML = list.map(n=>`<option value="${esc(n)}">`).join('');
+  $('wScan').innerHTML = list.length ? list.map(n=>`<button type="button" class="chip" data-wpick="${esc(n)}">${esc(n)}</button>`).join('') : '<p class="empty">No WiFi found near the ESP32.</p>';
+  toast(list.length+' network(s) found');
+}
+$('wScanBtn').onclick = ()=>{ if(send('wifi-scan')){ $('wScan').innerHTML='<p class="empty">Scanning…</p>'; } };
+$('wScan').addEventListener('click', e=>{ const c=e.target.closest('[data-wpick]'); if(c){ $('wSsid').value=c.dataset.wpick; $('wPass').focus(); } });
+$('wifiList').addEventListener('click', async e=>{ const c=e.target.closest('[data-wdel]'); if(!c) return; const n=c.dataset.wdel;
+  if(st && st.ssid===n && !(await ask('Remove the WiFi in use?','The ESP32 will stay on it until it drops, then use another saved network.'))) return;
+  if(send('wifi-del'+US+n)) toast('Removed '+n); });
+let wNow = 1;
+$('wifiForm').querySelectorAll('button[type=submit]').forEach(b=>b.addEventListener('click',()=>{ wNow=+b.dataset.now; }));
+$('wifiForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const ssid=$('wSsid').value.trim(), pass=$('wPass').value;
+  if(!ssid){ toast('Enter the WiFi name'); return; }
+  if(pass && pass.length<8){ toast('WiFi passwords are at least 8 characters'); return; }
+  if(ssid.includes(US) || pass.includes(US)){ toast('That name has an unsupported character'); return; }
+  if(wNow && !(await ask('Switch the ESP32 to "'+ssid+'"?','It disconnects now and tries this WiFi. If it fails, it goes back to a working saved network within about a minute.'))) return;
+  if(send(['wifi-add',ssid,pass,wNow?'now':'later'].join(US))){ $('wPass').value=''; toast(wNow?'Switching… the app reconnects when the ESP32 is back':'Saved for later'); }
+});
 
 /* start */
 greet(); fillForm(); render();
