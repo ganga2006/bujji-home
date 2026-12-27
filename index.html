@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07060f">
+<meta name="mobile-web-app-capable" content="yes"><!-- v2.1: Android/Chrome install hint -->
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bujji Home">
+<meta name="description" content="Control light, fan, ceiling light and TV from anywhere.">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Bujji Home</title>
 <link rel="manifest" href="manifest.json">
@@ -173,6 +176,9 @@ nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;st
 .modal .card{max-width:380px;width:100%}
 .modal h3{font-size:17px;margin-bottom:6px}
 .modal p{color:var(--dim);font-size:13.5px;margin-bottom:16px}
+/* v2.1: install button + installed badge */
+.install{display:none;width:100%;margin-bottom:16px}
+.install.show{display:block;animation:rise .6s both}
 .splash{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:var(--bg);transition:opacity .8s,visibility .8s}
 .splash.gone{opacity:0;visibility:hidden}
 .splash div{text-align:center}
@@ -193,6 +199,8 @@ nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;st
 
   <!-- HOME -->
   <section class="page on" id="p-home">
+    <!-- v2.1: one-tap install (shown only when Chrome says the app can be installed) -->
+    <button class="btn pri install" id="bInstall">Install Bujji Home app</button>
     <div class="hero">
       <div class="hero-row">
         <div class="ring" id="ring"><b id="ringN">0</b></div>
@@ -233,17 +241,17 @@ nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;st
   <section class="page" id="p-set">
     <div class="card welcome" id="welcome" hidden>
       <h3 style="font-size:17px;margin-bottom:4px">Welcome, Gangadhar</h3>
-      <p style="color:var(--dim);font-size:13.5px">Enter your HiveMQ Cloud details once. They stay only on this phone.</p>
+      <p style="color:var(--dim);font-size:13.5px">EMQX address, port and username are already filled in. Enter the password once; it stays only on this phone and is never asked again.</p>
     </div>
     <form class="card" id="form" autocomplete="off">
-      <label for="fHost">Cluster URL (HiveMQ)</label>
-      <input id="fHost" placeholder="xxxxxxxx.s1.eu.hivemq.cloud" inputmode="url" spellcheck="false">
+      <label for="fHost">Broker address (EMQX)</label><!-- v2.1: EMQX -->
+      <input id="fHost" placeholder="x04f1c6d.aka.ap-southeast-1.emqxsl.com" inputmode="url" spellcheck="false">
       <label for="fPort">WebSocket port</label>
-      <input id="fPort" value="8884" inputmode="numeric">
+      <input id="fPort" value="8084" inputmode="numeric"><!-- v2.1: EMQX WebSocket TLS port -->
       <label for="fUser">Username</label>
       <input id="fUser" placeholder="bujji-app" spellcheck="false" autocapitalize="off">
       <label for="fPass">Password</label>
-      <input id="fPass" type="password" spellcheck="false">
+      <input id="fPass" type="password" spellcheck="false" autocomplete="current-password">
       <label for="fDev">Device ID (same as DEVICE_ID in the ESP32 code)</label>
       <input id="fDev" value="gangadhar-house" spellcheck="false" autocapitalize="off">
       <div class="actions" style="margin-top:18px">
@@ -253,9 +261,10 @@ nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;st
       <p class="hint">Topics used: <code id="topicHint">gkhome/gangadhar-house/…</code></p>
     </form>
     <div class="card">
+      <p class="hint" id="installState" style="margin:0 0 8px"></p><!-- v2.1: shows whether the app is installed -->
       <details><summary>Install on your phone</summary>
-        <ol><li>Open this page in Chrome on Android.</li><li>Tap ⋮ → <b>Add to Home screen</b> → <b>Install</b>.</li><li>Open Bujji Home from the home screen. It runs full screen like an app.</li></ol></details>
-      <details><summary>About</summary><p>Bujji Home app v2.0 · ESP32 + VC-02 voice + 4 relays. Works anywhere through the free HiveMQ Cloud broker.</p></details>
+        <ol><li>Open this page in Chrome on Android.</li><li>Tap the <b>Install Bujji Home app</b> button on Home, or Chrome ⋮ → <b>Install app</b> (older Chrome: <b>Add to Home screen</b> → <b>Install</b>).</li><li>Open Bujji Home from the home screen. It runs full screen like an app.</li></ol></details>
+      <details><summary>About</summary><p>Bujji Home app v2.1 · ESP32 + VC-02 voice + 4 relays. Works anywhere through the free EMQX Cloud Serverless broker.</p></details>
     </div>
   </section>
 </div>
@@ -288,8 +297,17 @@ const SCENES = [
   {n:'Sleep',    s:'Only the fan',          cmd:['1:off','3:off','4:off','2:on'], bg:'var(--g-fan)', i:'Zz'}
 ];
 
-let cfg = {host:'',port:'8884',user:'',pass:'',dev:'gangadhar-house'};
+/* v2.1: EMQX is built in. Address, port, username and device ID are defaults;
+   only the password is typed once and then saved on this phone. */
+const DEFAULTS = {host:'x04f1c6d.aka.ap-southeast-1.emqxsl.com', port:'8084', user:'bujji-app', pass:'', dev:'gangadhar-house'};
+let cfg = Object.assign({}, DEFAULTS);
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('bujji.cfg') || '{}')); } catch(e){}
+/* v2.1: replace any old HiveMQ settings saved by v2.0 (keeps the password field empty) */
+const wasHive=/hivemq/i.test(cfg.host);
+if(wasHive || cfg.port==='8884' || !cfg.host){ cfg.host=DEFAULTS.host; cfg.port=DEFAULTS.port; if(wasHive){ cfg.pass=''; cfg.user=DEFAULTS.user; } }
+if(!cfg.user) cfg.user=DEFAULTS.user;
+function saveCfg(){ try{ localStorage.setItem('bujji.cfg', JSON.stringify(cfg)); }catch(e){} }
+saveCfg();
 let client = null, brokerOk = false, espOnline = null, st = null, lastStateAt = 0, pingAt = 0, latency = null;
 const pending = {};
 const base = () => 'gkhome/' + (cfg.dev || 'gangadhar-house') + '/';
@@ -306,8 +324,8 @@ $('scenes').innerHTML = SCENES.map((s,i) => `
   <button class="scene" data-s="${i}"><i style="background:${s.bg}">${s.i}</i><span><b>${s.n}</b><small>${s.s}</small></span></button>`).join('');
 
 const GUIDE = [
-  ['App says "Cloud offline"', ['Check the phone has internet.','Settings: Cluster URL has no https:// and no port, e.g. abc123.s1.eu.hivemq.cloud.','Port must be 8884 (WebSocket).','Username and password must match a credential in HiveMQ → Access Management.']],
-  ['Cloud OK but "ESP32 offline"', ['Check the ESP32 has power (red LED).','Open Arduino Serial Monitor at 115200: look for [WiFi] connected and [MQTT] connected.','rc=-2 means it can\'t reach HiveMQ: check MQTT_HOST and the home internet.','rc=4 or 5 means wrong MQTT_USER / MQTT_PASS in the code.','DEVICE_ID in the code must equal Device ID in Settings.']],
+  ['App says "Cloud offline"', ['Check the phone has internet.','Settings: broker address has no https:// and no port: x04f1c6d.aka.ap-southeast-1.emqxsl.com.','Port must be 8084 (EMQX secure WebSocket).','Username and password must match a login in EMQX → Access Control → Authentication.','EMQX console: check the deployment is Running and the spend limit quota is not used up.']],
+  ['Cloud OK but "ESP32 offline"', ['Check the ESP32 has power (red LED).','Open Arduino Serial Monitor at 115200: look for [WiFi] connected and [MQTT] connected.','rc=-2 means it can\'t reach EMQX: check MQTT_HOST and the home internet.','rc=4 or 5 means wrong MQTT_USER / MQTT_PASS in the code.','DEVICE_ID in the code must equal Device ID in Settings.']],
   ['Card switches but the relay doesn\'t click', ['Run Relay test: each relay should click once.','No clicks: check relay VCC→3V3, JD-VCC→5V (jumper removed), GND shared.','IN1→GPIO26, IN2→GPIO27, IN3→GPIO25, IN4→GPIO33.']],
   ['Voice works but the app doesn\'t change', ['The ESP32 is probably offline from the cloud: see the checks above.','Tap Refresh status.']],
   ['App works but voice doesn\'t', ['Check "VC-02 bytes" in the stats goes up when you speak.','If it stays the same: VC-02 TX1 → ESP32 RX2 (GPIO16), GND shared.','Firmware: GPIO_B6/B7 must be UART in the Ai-Thinker platform.']],
@@ -363,7 +381,7 @@ function renderDiag(){
   const fresh = st && (Date.now()-lastStateAt < 75000);
   const checks = [
     ['Internet on this phone', navigator.onLine?'ok':'bad', navigator.onLine?'Connected':'No internet'],
-    ['HiveMQ cloud', !cfg.host?'idle': brokerOk?'ok':'bad', !cfg.host?'Not set up — open Settings': brokerOk?'Connected over secure WebSocket':'Can\'t connect — check URL, username, password'],
+    ['EMQX cloud', !cfg.host?'idle': brokerOk?'ok':'bad', !cfg.host?'Not set up — open Settings': brokerOk?'Connected over secure WebSocket':'Can\'t connect — check URL, username, password'],
     ['ESP32 online', espOnline==null?'idle': espOnline?'ok':'bad', espOnline==null?'No report yet': espOnline?'Reporting to the cloud':'Offline — power, WiFi or MQTT settings'],
     ['Status fresh', !st?'idle': fresh?'ok':'warn', !st?'No status yet': fresh?'Updated '+Math.round((Date.now()-lastStateAt)/1000)+' s ago':'Old status — tap Refresh'],
     ['WiFi signal at home', !st?'idle': st.rssi>=-70?'ok': st.rssi>=-80?'warn':'bad', !st?'—': st.rssi+' dBm'+(st.rssi<-80?' — too weak':st.rssi<-70?' — fair':' — good')],
@@ -394,12 +412,12 @@ function connect(){
   brokerOk=false; espOnline=null; render();
   if(!cfg.host || !cfg.user){ log('Not set up — fill in Settings'); return; }
   if(typeof mqtt==='undefined'){ log('MQTT library failed to load (no internet?)'); toast('Could not load MQTT library'); return; }
-  const url = 'wss://'+cfg.host.replace(/^\w+:\/\//,'').replace(/[:/].*$/,'')+':'+(cfg.port||8884)+'/mqtt';
+  const url = 'wss://'+cfg.host.replace(/^\w+:\/\//,'').replace(/[:/].*$/,'')+':'+(cfg.port||8084)+'/mqtt';
   log('Connecting to '+url);
   client = mqtt.connect(url, {username:cfg.user, password:cfg.pass, clientId:'bujji-app-'+Math.random().toString(16).slice(2,10),
     clean:true, reconnectPeriod:4000, connectTimeout:10000, keepalive:30});
   client.on('connect', ()=>{
-    brokerOk=true; log('Cloud connected'); toast('Connected to HiveMQ');
+    brokerOk=true; log('Cloud connected'); toast('Connected to EMQX');
     client.subscribe([base()+'state', base()+'status', base()+'log'], {qos:1});
     client.publish(base()+'cmd','state',{qos:1}); render();
   });
@@ -460,15 +478,15 @@ function go(p){
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.p));
 
 /* settings */
-function fillForm(){ $('fHost').value=cfg.host; $('fPort').value=cfg.port||'8884'; $('fUser').value=cfg.user; $('fPass').value=cfg.pass; $('fDev').value=cfg.dev;
-  $('topicHint').textContent=base()+'cmd · state · status · log'; $('houseName').textContent=cfg.dev; $('welcome').hidden=!!cfg.host; }
+function fillForm(){ $('fHost').value=cfg.host; $('fPort').value=cfg.port||'8084'; $('fUser').value=cfg.user; $('fPass').value=cfg.pass; $('fDev').value=cfg.dev;
+  $('topicHint').textContent=base()+'cmd · state · status · log'; $('houseName').textContent=cfg.dev; $('welcome').hidden=!!cfg.pass; }
 $('form').addEventListener('submit', e=>{
   e.preventDefault();
-  cfg = {host:$('fHost').value.trim(), port:$('fPort').value.trim()||'8884', user:$('fUser').value.trim(), pass:$('fPass').value, dev:($('fDev').value.trim()||'gangadhar-house')};
-  try{ localStorage.setItem('bujji.cfg', JSON.stringify(cfg)); }catch(err){ toast('Could not save on this phone'); }
+  cfg = {host:$('fHost').value.trim()||DEFAULTS.host, port:$('fPort').value.trim()||DEFAULTS.port, user:$('fUser').value.trim()||DEFAULTS.user, pass:$('fPass').value, dev:($('fDev').value.trim()||DEFAULTS.dev)};
+  saveCfg(); toast('Saved on this phone');
   st=null; fillForm(); connect(); go('home');
 });
-$('bForget').onclick = async ()=>{ if(await ask('Forget settings?','Removes the cloud details from this phone.')){ try{localStorage.removeItem('bujji.cfg');}catch(e){} cfg={host:'',port:'8884',user:'',pass:'',dev:'gangadhar-house'}; fillForm(); connect(); } };
+$('bForget').onclick = async ()=>{ if(await ask('Forget settings?','Removes the cloud details from this phone.')){ try{localStorage.removeItem('bujji.cfg');}catch(e){} cfg=Object.assign({}, DEFAULTS); saveCfg(); fillForm(); go('set'); } };
 window.addEventListener('online', ()=>{ log('Phone back online'); render(); });
 window.addEventListener('offline', ()=>{ log('Phone lost internet'); render(); });
 setInterval(renderDiag, 5000);
@@ -476,8 +494,18 @@ setInterval(renderDiag, 5000);
 /* start */
 greet(); fillForm(); render();
 setTimeout(()=>$('splash').classList.add('gone'), 900);
-if(!cfg.host) go('set'); else connect();
-if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* v2.1: open straight to Home once the password is saved; ask only if it's missing */
+if(!cfg.pass) go('set'); else connect();
+
+/* v2.1: PWA install support */
+if('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(e=>log('Service worker failed: '+e.message));
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
+let deferredPrompt=null;
+function installState(t){ $('installState').textContent=t; }
+installState(standalone ? 'Running as an installed app.' : 'Not installed yet: use the Install button on Home, or the steps below.');
+addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); deferredPrompt=e; if(!standalone) $('bInstall').classList.add('show'); });
+$('bInstall').onclick = async ()=>{ if(!deferredPrompt){ toast('Use Chrome menu ⋮ → Install app'); return; } deferredPrompt.prompt(); const r=await deferredPrompt.userChoice; deferredPrompt=null; $('bInstall').classList.remove('show'); if(r.outcome==='accepted') toast('Installing Bujji Home…'); };
+addEventListener('appinstalled', ()=>{ $('bInstall').classList.remove('show'); installState('Installed. Open Bujji Home from your home screen.'); toast('Bujji Home installed'); });
 }
 </script>
 </body>
