@@ -331,6 +331,7 @@ const GUIDE = [
   ['App works but voice doesn\'t', ['Check "VC-02 bytes" in the stats goes up when you speak.','If it stays the same: VC-02 TX1 → ESP32 RX2 (GPIO16), GND shared.','Firmware: GPIO_B6/B7 must be UART in the Ai-Thinker platform.']],
   ['Weak WiFi signal', ['Signal below −75 dBm drops often. Move the router or the ESP32 closer.','Keep the ESP32 away from the relay board\'s mains wires and metal boxes.']],
   ['OLED shows "off"', ['Check SDA→GPIO21, SCK→GPIO22, VDD→3V3, GND.','Swapped SDA/SCK is the usual cause.']],
+  /* v2.1 */ ['"Hey Google" or Bixby doesn\'t work', ['Diagnose → Google / Bixby link must show a tick.','Google Home app → + → Works with Google → Sinric Pro → sign in; devices appear by name (Light, Fan, Ceiling).','SmartThings app → + → Partner devices → Sinric Pro → sign in, so Bixby can see the devices.','Say the device name exactly as in Google Home / SmartThings, e.g. "Hey Google, turn on the fan" or "Hi Bixby, turn off the light".','The TV needs a 4th Sinric device (paid) before voice assistants can switch it.']],
   ['Everything froze', ['Tap Restart ESP32. It comes back in about 10 seconds.','If it doesn\'t come back, unplug the power for 5 seconds.']]
 ];
 $('guide').innerHTML = GUIDE.map(g => `<details><summary>${esc(g[0])}</summary><ol>${g[1].map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`).join('');
@@ -386,7 +387,9 @@ function renderDiag(){
     ['Status fresh', !st?'idle': fresh?'ok':'warn', !st?'No status yet': fresh?'Updated '+Math.round((Date.now()-lastStateAt)/1000)+' s ago':'Old status — tap Refresh'],
     ['WiFi signal at home', !st?'idle': st.rssi>=-70?'ok': st.rssi>=-80?'warn':'bad', !st?'—': st.rssi+' dBm'+(st.rssi<-80?' — too weak':st.rssi<-70?' — fair':' — good')],
     ['VC-02 voice link', !st?'idle': st.vc>0?'ok':'warn', !st?'—': st.vc>0? st.vc+' bytes received':'No bytes yet — say a command, check TX1→GPIO16'],
-    ['OLED display', !st?'idle': st.oled?'ok':'warn', !st?'—': st.oled?'Working':'Not found — check SDA/SCK wires']
+    ['OLED display', !st?'idle': st.oled?'ok':'warn', !st?'—': st.oled?'Working':'Not found — check SDA/SCK wires'],
+    /* v2.1: Google Home / SmartThings (Bixby) link through Sinric Pro */
+    ['Google / Bixby link', !st||st.sinric==null?'idle': st.sinric?'ok':'warn', !st?'—': st.sinric==null?'Not set up — add Sinric Pro keys in the firmware': st.sinric?'Sinric Pro connected: Google Home and SmartThings can switch the relays':'Sinric Pro not connected — check App Key / Secret']
   ];
   const sym={ok:'✓',warn:'!',bad:'×',idle:'·'};
   $('checks').innerHTML = checks.map(c=>`<li><span class="badge b-${c[1]}">${sym[c[1]]}</span><span><b>${esc(c[0])}</b><small>${esc(c[2])}</small></span></li>`).join('');
