@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07060f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Bujji Home</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07060f; --ink:#f3f1ff; --dim:#9a97b8; --line:rgba(255,255,255,.09);
+  --glass:rgba(255,255,255,.055); --glass2:rgba(255,255,255,.09);
+  --ok:#3ee8a5; --warn:#ffc14d; --bad:#ff5c7a;
+  --g-light:linear-gradient(135deg,#ffb347 0%,#ff6a3d 100%);
+  --g-fan:linear-gradient(135deg,#3fd8ff 0%,#2b6cff 100%);
+  --g-ceil:linear-gradient(135deg,#ff7ac6 0%,#8f5bff 100%);
+  --g-tv:linear-gradient(135deg,#43f0b0 0%,#0f9d8c 100%);
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Sora,system-ui,sans-serif;overflow-x:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* cinematic backdrop */
+.aurora{position:fixed;inset:-20%;z-index:0;filter:blur(70px);opacity:.55;pointer-events:none}
+.aurora i{position:absolute;border-radius:50%;animation:drift 22s ease-in-out infinite alternate}
+.aurora i:nth-child(1){width:55vmax;height:55vmax;left:-10%;top:-10%;background:#3a1cff;animation-duration:26s}
+.aurora i:nth-child(2){width:45vmax;height:45vmax;right:-15%;top:10%;background:#ff3d8b;opacity:.7}
+.aurora i:nth-child(3){width:50vmax;height:50vmax;left:20%;bottom:-25%;background:#00c2ff;opacity:.6;animation-duration:30s}
+@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+.grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+.app{position:relative;z-index:2;max-width:520px;margin:0 auto;min-height:100%;padding:calc(18px + var(--safe-t)) 18px calc(104px + var(--safe-b))}
+
+/* header */
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px;animation:rise .8s cubic-bezier(.2,.8,.2,1) both}
+.brand small{display:block;color:var(--dim);font-size:12.5px;letter-spacing:.02em}
+.brand h1{font-size:26px;font-weight:700;line-height:1.1;background:linear-gradient(90deg,#fff,#c8bfff 60%,#ff9ad0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pill{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:var(--glass);border:1px solid var(--line);font-size:12.5px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--bad);box-shadow:0 0 12px var(--bad);transition:.4s}
+.pill.ok .dot{background:var(--ok);box-shadow:0 0 12px var(--ok)}
+.pill.mid .dot{background:var(--warn);box-shadow:0 0 12px var(--warn)}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+/* pages */
+.page{display:none}
+.page.on{display:block;animation:pageIn .55s cubic-bezier(.2,.8,.2,1) both}
+@keyframes pageIn{from{opacity:0;transform:translateY(14px) scale(.985);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+
+/* hero summary */
+.hero{position:relative;overflow:hidden;border-radius:26px;padding:20px;margin-bottom:16px;background:linear-gradient(135deg,rgba(124,92,255,.28),rgba(255,61,139,.16));border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.08) 50%,transparent 70%);transform:translateX(-100%);animation:sheen 6s ease-in-out infinite}
+@keyframes sheen{60%,100%{transform:translateX(100%)}}
+.hero-row{display:flex;align-items:center;gap:16px}
+.ring{--p:0;flex:none;width:78px;height:78px;border-radius:50%;display:grid;place-items:center;
+  background:conic-gradient(#ffb347 calc(var(--p)*1%),#ff3d8b calc(var(--p)*1%),rgba(255,255,255,.08) 0);transition:--p .8s}
+.ring b{width:62px;height:62px;border-radius:50%;background:#0d0b1c;display:grid;place-items:center;font-size:20px;font-weight:700}
+.hero h2{font-size:19px;font-weight:600;line-height:1.25}
+.hero p{color:var(--dim);font-size:13px;margin-top:4px}
+
+/* device grid */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.dev{position:relative;overflow:hidden;border-radius:24px;padding:16px;min-height:168px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;
+  background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .5s,border-color .5s;animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+.dev:nth-child(2){animation-delay:.06s}.dev:nth-child(3){animation-delay:.12s}.dev:nth-child(4){animation-delay:.18s}
+.dev:active{transform:scale(.96)}
+.dev::before{content:"";position:absolute;inset:0;opacity:0;transition:opacity .6s;background:var(--g)}
+.dev.on::before{opacity:1}
+.dev.on{border-color:transparent;box-shadow:0 18px 40px -12px var(--glow),0 0 0 1px rgba(255,255,255,.15) inset}
+.dev > *{position:relative}
+.dev .ico{width:54px;height:54px;border-radius:18px;display:grid;place-items:center;background:rgba(255,255,255,.08);transition:.5s}
+.dev.on .ico{background:rgba(255,255,255,.22)}
+.dev svg{width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.dev .nm{font-weight:600;font-size:16px;margin-top:14px}
+.dev .st{font-size:12.5px;color:var(--dim);transition:color .4s}
+.dev.on .st{color:rgba(255,255,255,.9)}
+.sw{position:absolute;top:16px;right:16px;width:44px;height:26px;border-radius:99px;background:rgba(255,255,255,.12);transition:.4s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .45s cubic-bezier(.3,1.6,.5,1);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.dev.on .sw{background:rgba(0,0,0,.25)}
+.dev.on .sw::after{transform:translateX(18px)}
+.dev.busy .sw::after{animation:pulse .8s infinite}
+@keyframes pulse{50%{opacity:.4}}
+.d-light{--g:var(--g-light);--glow:rgba(255,120,60,.55)}
+.d-fan{--g:var(--g-fan);--glow:rgba(43,108,255,.6)}
+.d-ceil{--g:var(--g-ceil);--glow:rgba(160,90,255,.6)}
+.d-tv{--g:var(--g-tv);--glow:rgba(30,200,150,.55)}
+.d-fan.on .blades{animation:spin 1s linear infinite;transform-origin:12px 12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.d-light.on .rays,.d-ceil.on .rays{animation:glow 2s ease-in-out infinite}
+@keyframes glow{50%{opacity:.35}}
+.d-tv.on .scr{animation:flick 3s steps(1) infinite}
+@keyframes flick{0%,100%{fill:rgba(255,255,255,.25)}40%{fill:rgba(255,255,255,.45)}70%{fill:rgba(255,255,255,.15)}}
+
+/* scenes */
+.sec-t{display:flex;justify-content:space-between;align-items:baseline;margin:24px 2px 12px}
+.sec-t h3{font-size:15px;font-weight:600}
+.sec-t span{font-size:12px;color:var(--dim)}
+.scenes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.scene{padding:14px;border-radius:18px;background:var(--glass);border:1px solid var(--line);text-align:left;transition:.3s;display:flex;gap:12px;align-items:center}
+.scene:active{transform:scale(.96);background:var(--glass2)}
+.scene i{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px}
+.scene b{display:block;font-weight:600;font-size:14px}
+.scene small{color:var(--dim);font-size:11.5px}
+
+/* cards & diagnostics */
+.card{border-radius:22px;padding:16px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);margin-bottom:14px;animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.health{display:flex;gap:16px;align-items:center}
+.checks{list-style:none;padding:0}
+.checks li{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}
+.checks li:last-child{border:0}
+.badge{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;color:#0b0a14}
+.b-ok{background:var(--ok)}.b-warn{background:var(--warn)}.b-bad{background:var(--bad)}.b-idle{background:#4a4766;color:#ddd}
+.checks b{display:block;font-weight:600;font-size:14px}
+.checks small{color:var(--dim);font-size:12.5px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{padding:12px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.stat small{color:var(--dim);font-size:11.5px;display:block}
+.stat b{font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.bars{display:inline-flex;gap:3px;align-items:flex-end;height:16px;margin-left:6px;vertical-align:middle}
+.bars i{width:4px;border-radius:2px;background:rgba(255,255,255,.2)}
+.bars i.f{background:var(--ok)}
+.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.btn{min-height:48px;border-radius:15px;padding:10px 14px;font-weight:600;font-size:14px;background:var(--glass2);border:1px solid var(--line);transition:.25s}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:linear-gradient(135deg,#7c5cff,#ff3d8b);border:0;box-shadow:0 10px 28px -10px #ff3d8b}
+.btn.danger{color:#ffb3c1;border-color:rgba(255,92,122,.4)}
+.btn:disabled{opacity:.4}
+.log{font:12px/1.55 ui-monospace,Menlo,Consolas,monospace;max-height:190px;overflow:auto;background:rgba(0,0,0,.35);border-radius:14px;padding:10px 12px;color:#cfd0ff}
+.log div{white-space:pre-wrap;overflow-wrap:anywhere}
+.log .t{color:#6f6c90}
+details{border-bottom:1px solid var(--line)}
+details:last-child{border:0}
+summary{list-style:none;padding:13px 0;font-weight:600;font-size:14px;display:flex;justify-content:space-between;gap:10px;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--dim);transition:transform .3s}
+details[open] summary::after{transform:rotate(45deg)}
+details p,details ol{color:var(--dim);font-size:13.5px;padding:0 0 13px}
+details ol{padding-left:18px}
+details li{margin:3px 0}
+
+/* settings */
+label{display:block;font-size:12.5px;color:var(--dim);margin:12px 0 6px}
+input{width:100%;height:48px;border-radius:14px;padding:0 14px;font-size:16px;background:rgba(0,0,0,.3);border:1px solid var(--line);outline:none;transition:.25s}
+input:focus{border-color:#8f7bff;box-shadow:0 0 0 3px rgba(143,123,255,.25)}
+.hint{font-size:12.5px;color:var(--dim);margin-top:10px}
+.hint code{color:#d8ccff;background:rgba(255,255,255,.07);padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+.welcome{background:linear-gradient(135deg,rgba(255,179,71,.18),rgba(124,92,255,.2))}
+
+/* bottom nav */
+nav{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--safe-b));width:min(92vw,420px);display:grid;grid-template-columns:repeat(3,1fr);
+  padding:6px;border-radius:24px;background:rgba(18,15,36,.72);border:1px solid var(--line);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 20px 50px -20px #000}
+nav .ind{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/3);border-radius:18px;background:linear-gradient(135deg,rgba(124,92,255,.55),rgba(255,61,139,.45));transition:transform .5s cubic-bezier(.3,1.3,.5,1)}
+nav button{position:relative;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;color:var(--dim);transition:color .3s}
+nav button.on{color:#fff}
+nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* toast + modal */
+.toast{position:fixed;z-index:9;left:50%;top:calc(16px + var(--safe-t));transform:translate(-50%,-140%);padding:11px 16px;border-radius:14px;background:rgba(20,18,40,.92);border:1px solid var(--line);font-size:13.5px;transition:transform .5s cubic-bezier(.3,1.3,.5,1);max-width:90vw;backdrop-filter:blur(12px)}
+.toast.show{transform:translate(-50%,0)}
+.modal{position:fixed;inset:0;z-index:8;display:none;place-items:center;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);padding:20px}
+.modal.show{display:grid;animation:pageIn .35s both}
+.modal .card{max-width:380px;width:100%}
+.modal h3{font-size:17px;margin-bottom:6px}
+.modal p{color:var(--dim);font-size:13.5px;margin-bottom:16px}
+.splash{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:var(--bg);transition:opacity .8s,visibility .8s}
+.splash.gone{opacity:0;visibility:hidden}
+.splash div{text-align:center}
+.splash b{display:block;font-size:34px;font-weight:700;letter-spacing:.01em;background:linear-gradient(90deg,#ffb347,#ff3d8b,#7c5cff);-webkit-background-clip:text;background-clip:text;color:transparent;animation:rise 1s both}
+.splash small{color:var(--dim);animation:rise 1s .2s both;display:block}
+</style>
+</head>
+<body>
+<div class="splash" id="splash"><div><b>Bujji Home</b><small>GK Home Control</small></div></div>
+<div class="aurora"><i></i><i></i><i></i></div>
+<div class="grain"></div>
+
+<div class="app">
+  <header>
+    <div class="brand"><small id="houseName">gangadhar-house</small><h1 id="greet">Good evening</h1></div>
+    <div class="pill" id="pill"><span class="dot"></span><span id="pillTxt">Offline</span></div>
+  </header>
+
+  <!-- HOME -->
+  <section class="page on" id="p-home">
+    <div class="hero">
+      <div class="hero-row">
+        <div class="ring" id="ring"><b id="ringN">0</b></div>
+        <div><h2 id="heroT">Connecting to your home…</h2><p id="heroS">Waiting for the ESP32</p></div>
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+
+    <div class="sec-t"><h3>Scenes</h3><span>One tap, many switches</span></div>
+    <div class="scenes" id="scenes"></div>
+  </section>
+
+  <!-- DIAGNOSE -->
+  <section class="page" id="p-diag">
+    <div class="card">
+      <div class="health">
+        <div class="ring" id="hRing"><b id="hN">–</b></div>
+        <div><h2 id="hT" style="font-size:18px;font-weight:600">Checking…</h2><p id="hS" style="color:var(--dim);font-size:13px">Live health of the app, cloud and ESP32</p></div>
+      </div>
+    </div>
+    <div class="card"><ul class="checks" id="checks"></ul></div>
+    <div class="card"><div class="stats" id="stats"></div></div>
+    <div class="card">
+      <div class="actions">
+        <button class="btn pri" id="bPing">Ping ESP32</button>
+        <button class="btn" id="bTest">Relay test</button>
+        <button class="btn" id="bRefresh">Refresh status</button>
+        <button class="btn danger" id="bRestart">Restart ESP32</button>
+      </div>
+    </div>
+    <div class="sec-t"><h3>Live log</h3><span id="logClear" style="cursor:pointer">Clear</span></div>
+    <div class="card"><div class="log" id="log"></div></div>
+    <div class="sec-t"><h3>Troubleshooting</h3><span>Tap a problem</span></div>
+    <div class="card" id="guide"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="page" id="p-set">
+    <div class="card welcome" id="welcome" hidden>
+      <h3 style="font-size:17px;margin-bottom:4px">Welcome, Gangadhar</h3>
+      <p style="color:var(--dim);font-size:13.5px">Enter your HiveMQ Cloud details once. They stay only on this phone.</p>
+    </div>
+    <form class="card" id="form" autocomplete="off">
+      <label for="fHost">Cluster URL (HiveMQ)</label>
+      <input id="fHost" placeholder="xxxxxxxx.s1.eu.hivemq.cloud" inputmode="url" spellcheck="false">
+      <label for="fPort">WebSocket port</label>
+      <input id="fPort" value="8884" inputmode="numeric">
+      <label for="fUser">Username</label>
+      <input id="fUser" placeholder="bujji-app" spellcheck="false" autocapitalize="off">
+      <label for="fPass">Password</label>
+      <input id="fPass" type="password" spellcheck="false">
+      <label for="fDev">Device ID (same as DEVICE_ID in the ESP32 code)</label>
+      <input id="fDev" value="gangadhar-house" spellcheck="false" autocapitalize="off">
+      <div class="actions" style="margin-top:18px">
+        <button class="btn pri" type="submit">Save &amp; connect</button>
+        <button class="btn" type="button" id="bForget">Forget</button>
+      </div>
+      <p class="hint">Topics used: <code id="topicHint">gkhome/gangadhar-house/…</code></p>
+    </form>
+    <div class="card">
+      <details><summary>Install on your phone</summary>
+        <ol><li>Open this page in Chrome on Android.</li><li>Tap ⋮ → <b>Add to Home screen</b> → <b>Install</b>.</li><li>Open Bujji Home from the home screen. It runs full screen like an app.</li></ol></details>
+      <details><summary>About</summary><p>Bujji Home app v2.0 · ESP32 + VC-02 voice + 4 relays. Works anywhere through the free HiveMQ Cloud broker.</p></details>
+    </div>
+  </section>
+</div>
+
+<nav id="nav">
+  <span class="ind" id="ind"></span>
+  <button class="on" data-p="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Home</button>
+  <button data-p="diag"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg>Diagnose</button>
+  <button data-p="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+<div class="modal" id="modal"><div class="card"><h3 id="mT"></h3><p id="mP"></p>
+  <div class="actions"><button class="btn" id="mNo">Cancel</button><button class="btn pri" id="mYes">Confirm</button></div></div></div>
+
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const DEVICES = [
+  {n:'Light',   c:'d-light', svg:'<g class="rays"><path d="M12 2v2M4.9 4.9l1.4 1.4M2 12h2M19.1 4.9l-1.4 1.4M22 12h-2"/></g><path d="M9 18h6M10 21h4"/><path d="M8.5 14.5A5 5 0 1 1 15.5 14.5c-.8.7-1.5 1.6-1.5 2.5h-4c0-.9-.7-1.8-1.5-2.5z"/>'},
+  {n:'Fan',     c:'d-fan',   svg:'<g class="blades"><path d="M12 12c0-4 1-8 4-8s2 5-4 8z"/><path d="M12 12c4 0 8 1 8 4s-5 2-8-4z"/><path d="M12 12c0 4-1 8-4 8s-2-5 4-8z"/><path d="M12 12c-4 0-8-1-8-4s5-2 8 4z"/></g><circle cx="12" cy="12" r="1.4"/>'},
+  {n:'Ceiling', c:'d-ceil',  svg:'<path d="M12 2v5"/><path d="M5 14a7 7 0 0 1 14 0z"/><g class="rays"><path d="M12 17v3M7 17l-1.5 2.5M17 17l1.5 2.5"/></g>'},
+  {n:'TV',      c:'d-tv',    svg:'<rect x="3" y="5" width="18" height="12" rx="2"/><rect class="scr" x="5" y="7" width="14" height="8" rx="1" stroke="none"/><path d="M8 21h8M12 17v4"/>'}
+];
+const SCENES = [
+  {n:'All on',   s:'Everything',            cmd:['0:on'],                   bg:'var(--g-light)', i:'ON'},
+  {n:'All off',  s:'Leaving home',          cmd:['0:off'],                  bg:'linear-gradient(135deg,#3b3760,#1c1a33)', i:'OFF'},
+  {n:'Movie',    s:'TV + fan, lights off',  cmd:['1:off','3:off','2:on','4:on'], bg:'var(--g-tv)', i:'TV'},
+  {n:'Sleep',    s:'Only the fan',          cmd:['1:off','3:off','4:off','2:on'], bg:'var(--g-fan)', i:'Zz'}
+];
+
+let cfg = {host:'',port:'8884',user:'',pass:'',dev:'gangadhar-house'};
+try { Object.assign(cfg, JSON.parse(localStorage.getItem('bujji.cfg') || '{}')); } catch(e){}
+let client = null, brokerOk = false, espOnline = null, st = null, lastStateAt = 0, pingAt = 0, latency = null;
+const pending = {};
+const base = () => 'gkhome/' + (cfg.dev || 'gangadhar-house') + '/';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- UI builders ---------- */
+$('grid').innerHTML = DEVICES.map((d,i) => `
+  <button class="dev ${d.c}" id="dev${i}" data-i="${i}" aria-pressed="false">
+    <span class="sw"></span>
+    <span class="ico"><svg viewBox="0 0 24 24">${d.svg}</svg></span>
+    <span><span class="nm">${d.n}</span><br><span class="st" id="st${i}">—</span></span>
+  </button>`).join('');
+$('scenes').innerHTML = SCENES.map((s,i) => `
+  <button class="scene" data-s="${i}"><i style="background:${s.bg}">${s.i}</i><span><b>${s.n}</b><small>${s.s}</small></span></button>`).join('');
+
+const GUIDE = [
+  ['App says "Cloud offline"', ['Check the phone has internet.','Settings: Cluster URL has no https:// and no port, e.g. abc123.s1.eu.hivemq.cloud.','Port must be 8884 (WebSocket).','Username and password must match a credential in HiveMQ → Access Management.']],
+  ['Cloud OK but "ESP32 offline"', ['Check the ESP32 has power (red LED).','Open Arduino Serial Monitor at 115200: look for [WiFi] connected and [MQTT] connected.','rc=-2 means it can\'t reach HiveMQ: check MQTT_HOST and the home internet.','rc=4 or 5 means wrong MQTT_USER / MQTT_PASS in the code.','DEVICE_ID in the code must equal Device ID in Settings.']],
+  ['Card switches but the relay doesn\'t click', ['Run Relay test: each relay should click once.','No clicks: check relay VCC→3V3, JD-VCC→5V (jumper removed), GND shared.','IN1→GPIO26, IN2→GPIO27, IN3→GPIO25, IN4→GPIO33.']],
+  ['Voice works but the app doesn\'t change', ['The ESP32 is probably offline from the cloud: see the checks above.','Tap Refresh status.']],
+  ['App works but voice doesn\'t', ['Check "VC-02 bytes" in the stats goes up when you speak.','If it stays the same: VC-02 TX1 → ESP32 RX2 (GPIO16), GND shared.','Firmware: GPIO_B6/B7 must be UART in the Ai-Thinker platform.']],
+  ['Weak WiFi signal', ['Signal below −75 dBm drops often. Move the router or the ESP32 closer.','Keep the ESP32 away from the relay board\'s mains wires and metal boxes.']],
+  ['OLED shows "off"', ['Check SDA→GPIO21, SCK→GPIO22, VDD→3V3, GND.','Swapped SDA/SCK is the usual cause.']],
+  ['Everything froze', ['Tap Restart ESP32. It comes back in about 10 seconds.','If it doesn\'t come back, unplug the power for 5 seconds.']]
+];
+$('guide').innerHTML = GUIDE.map(g => `<details><summary>${esc(g[0])}</summary><ol>${g[1].map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`).join('');
+
+/* ---------- helpers ---------- */
+let tt;
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),2600); }
+function log(msg){
+  const l=$('log'), d=document.createElement('div'), now=new Date();
+  const ts=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+':'+String(now.getSeconds()).padStart(2,'0');
+  d.innerHTML='<span class="t">'+ts+'</span> '+esc(msg); l.prepend(d);
+  while(l.children.length>80) l.lastChild.remove();
+}
+function ask(title, text){
+  return new Promise(res=>{ $('mT').textContent=title; $('mP').textContent=text; $('modal').classList.add('show');
+    const done=v=>{ $('modal').classList.remove('show'); $('mYes').onclick=$('mNo').onclick=null; res(v); };
+    $('mYes').onclick=()=>done(true); $('mNo').onclick=()=>done(false); });
+}
+function fmtUp(s){ if(s==null||s<0) return '—'; const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);
+  return d? d+'d '+h+'h' : h? h+'h '+m+'m' : m+'m '+(s%60)+'s'; }
+function sigBars(r){ const n = r>=-55?4 : r>=-65?3 : r>=-75?2 : r>=-85?1 : 0;
+  return '<span class="bars">'+[6,9,12,16].map((h,i)=>`<i class="${i<n?'f':''}" style="height:${h}px"></i>`).join('')+'</span>'; }
+function greet(){ const h=new Date().getHours(); $('greet').textContent = h<12?'Good morning': h<17?'Good afternoon':'Good evening'; }
+
+/* ---------- render ---------- */
+function render(){
+  const r = st && st.r ? st.r : [0,0,0,0];
+  DEVICES.forEach((d,i)=>{
+    const on = pending[i] ? pending[i].want : !!r[i];
+    const el=$('dev'+i); el.classList.toggle('on',on); el.classList.toggle('busy',!!pending[i]);
+    el.setAttribute('aria-pressed',on);
+    $('st'+i).textContent = espOnline===false ? 'Unavailable' : pending[i] ? (on?'Turning on…':'Turning off…') : (on?'On':'Off');
+  });
+  const nOn = r.reduce((a,b)=>a+(b?1:0),0);
+  $('ring').style.setProperty('--p', nOn*25); $('ring').style.background = `conic-gradient(#ffb347 ${nOn*25}%, rgba(255,255,255,.08) 0)`;
+  $('ringN').textContent = nOn;
+  if(!brokerOk){ $('heroT').textContent='Cloud not connected'; $('heroS').textContent= cfg.host? 'Retrying… check Diagnose' : 'Add your details in Settings'; }
+  else if(espOnline===false){ $('heroT').textContent='Home is offline'; $('heroS').textContent='ESP32 not connected to the cloud'; }
+  else if(!st){ $('heroT').textContent='Waiting for your home…'; $('heroS').textContent='Asking the ESP32 for its status'; }
+  else { $('heroT').textContent = nOn===0?'Everything is off': nOn===4?'Everything is on': nOn+' of 4 devices on';
+         $('heroS').textContent = 'Last voice: '+(st.voice||'none')+(st.voiceAgo>=0?' · '+fmtUp(st.voiceAgo)+' ago':''); }
+  const pill=$('pill'); pill.className='pill '+(brokerOk&&espOnline?'ok': brokerOk?'mid':'');
+  $('pillTxt').textContent = brokerOk&&espOnline ? 'Home online' : brokerOk ? 'Cloud only' : 'Offline';
+  renderDiag();
+}
+
+function renderDiag(){
+  const fresh = st && (Date.now()-lastStateAt < 75000);
+  const checks = [
+    ['Internet on this phone', navigator.onLine?'ok':'bad', navigator.onLine?'Connected':'No internet'],
+    ['HiveMQ cloud', !cfg.host?'idle': brokerOk?'ok':'bad', !cfg.host?'Not set up — open Settings': brokerOk?'Connected over secure WebSocket':'Can\'t connect — check URL, username, password'],
+    ['ESP32 online', espOnline==null?'idle': espOnline?'ok':'bad', espOnline==null?'No report yet': espOnline?'Reporting to the cloud':'Offline — power, WiFi or MQTT settings'],
+    ['Status fresh', !st?'idle': fresh?'ok':'warn', !st?'No status yet': fresh?'Updated '+Math.round((Date.now()-lastStateAt)/1000)+' s ago':'Old status — tap Refresh'],
+    ['WiFi signal at home', !st?'idle': st.rssi>=-70?'ok': st.rssi>=-80?'warn':'bad', !st?'—': st.rssi+' dBm'+(st.rssi<-80?' — too weak':st.rssi<-70?' — fair':' — good')],
+    ['VC-02 voice link', !st?'idle': st.vc>0?'ok':'warn', !st?'—': st.vc>0? st.vc+' bytes received':'No bytes yet — say a command, check TX1→GPIO16'],
+    ['OLED display', !st?'idle': st.oled?'ok':'warn', !st?'—': st.oled?'Working':'Not found — check SDA/SCK wires']
+  ];
+  const sym={ok:'✓',warn:'!',bad:'×',idle:'·'};
+  $('checks').innerHTML = checks.map(c=>`<li><span class="badge b-${c[1]}">${sym[c[1]]}</span><span><b>${esc(c[0])}</b><small>${esc(c[2])}</small></span></li>`).join('');
+  const scored = checks.filter(c=>c[1]!=='idle'); const pts = scored.reduce((a,c)=>a+(c[1]==='ok'?1:c[1]==='warn'?.5:0),0);
+  const pct = scored.length? Math.round(pts/checks.length*100) : 0;
+  $('hRing').style.background = `conic-gradient(${pct>=85?'#3ee8a5':pct>=60?'#ffc14d':'#ff5c7a'} ${pct}%, rgba(255,255,255,.08) 0)`;
+  $('hN').textContent = scored.length? pct : '–';
+  $('hT').textContent = pct>=85?'All systems good': pct>=60?'Working, with warnings': scored.length?'Needs attention':'Not set up yet';
+  const s = st || {};
+  const stats = [
+    ['Signal', s.rssi!=null ? s.rssi+' dBm'+sigBars(s.rssi) : '—', true],
+    ['Uptime', fmtUp(s.up)], ['ESP32 IP', s.ip||'—'], ['WiFi', s.ssid||'—'],
+    ['Free memory', s.heap? Math.round(s.heap/1024)+' KB':'—'], ['VC-02 bytes', s.vc!=null?s.vc:'—'],
+    ['Last voice', s.voice||'—'], ['Ping', latency!=null? latency+' ms':'—'],
+    ['Cloud reconnects', s.reconn!=null?s.reconn:'—'], ['Firmware', s.fw?('v'+s.fw):'—']
+  ];
+  $('stats').innerHTML = stats.map(x=>`<div class="stat"><small>${x[0]}</small><b>${x[2]?x[1]:esc(x[1])}</b></div>`).join('');
+}
+
+/* ---------- MQTT ---------- */
+function connect(){
+  if(client){ try{ client.end(true); }catch(e){} client=null; }
+  brokerOk=false; espOnline=null; render();
+  if(!cfg.host || !cfg.user){ log('Not set up — fill in Settings'); return; }
+  if(typeof mqtt==='undefined'){ log('MQTT library failed to load (no internet?)'); toast('Could not load MQTT library'); return; }
+  const url = 'wss://'+cfg.host.replace(/^\w+:\/\//,'').replace(/[:/].*$/,'')+':'+(cfg.port||8884)+'/mqtt';
+  log('Connecting to '+url);
+  client = mqtt.connect(url, {username:cfg.user, password:cfg.pass, clientId:'bujji-app-'+Math.random().toString(16).slice(2,10),
+    clean:true, reconnectPeriod:4000, connectTimeout:10000, keepalive:30});
+  client.on('connect', ()=>{
+    brokerOk=true; log('Cloud connected'); toast('Connected to HiveMQ');
+    client.subscribe([base()+'state', base()+'status', base()+'log'], {qos:1});
+    client.publish(base()+'cmd','state',{qos:1}); render();
+  });
+  client.on('reconnect', ()=>log('Reconnecting…'));
+  client.on('close', ()=>{ if(brokerOk) log('Cloud connection closed'); brokerOk=false; render(); });
+  client.on('error', e=>{ log('Error: '+(e && e.message || e)); if(/auth|Not authorized|Bad user/i.test(String(e&&e.message))) toast('Wrong username or password'); });
+  client.on('message', (topic, buf)=>{
+    const msg = typeof buf === 'string' ? buf : new TextDecoder().decode(buf);
+    if(topic.endsWith('/status')){ espOnline = msg==='online'; log('ESP32 '+msg); }
+    else if(topic.endsWith('/state')){
+      try{ st = JSON.parse(msg); lastStateAt=Date.now(); }catch(e){ log('Bad state JSON'); }
+      Object.keys(pending).forEach(k=>{ if(st && !!st.r[k]===pending[k].want){ clearTimeout(pending[k].t); delete pending[k]; } });
+      if(espOnline==null) espOnline=true;
+    }
+    else if(topic.endsWith('/log')){
+      if(msg==='pong' && pingAt){ latency = Date.now()-pingAt; pingAt=0; toast('ESP32 replied in '+latency+' ms'); }
+      log('ESP32: '+msg);
+    }
+    render();
+  });
+}
+function send(cmd){
+  if(!client || !brokerOk){ toast('Not connected to the cloud'); return false; }
+  client.publish(base()+'cmd', cmd, {qos:1}); log('→ '+cmd); return true;
+}
+
+/* ---------- interactions ---------- */
+$('grid').addEventListener('click', e=>{
+  const b=e.target.closest('.dev'); if(!b) return;
+  const i=+b.dataset.i;
+  if(espOnline===false){ toast('Home is offline'); return; }
+  const cur = pending[i] ? pending[i].want : !!(st && st.r[i]);
+  if(!send((i+1)+':'+(cur?'off':'on'))) return;
+  if(navigator.vibrate) navigator.vibrate(12);
+  if(pending[i]) clearTimeout(pending[i].t);
+  pending[i] = {want:!cur, t:setTimeout(()=>{ delete pending[i]; render(); toast(DEVICES[i].n+': no reply from ESP32'); }, 6000)};
+  render();
+});
+$('scenes').addEventListener('click', e=>{
+  const b=e.target.closest('.scene'); if(!b) return; const s=SCENES[+b.dataset.s];
+  let ok=true; s.cmd.forEach(c=>{ ok = send(c) && ok; });
+  if(ok){ toast(s.n+' scene'); if(navigator.vibrate) navigator.vibrate([10,40,10]); }
+});
+$('bPing').onclick = ()=>{ if(send('ping')){ pingAt=Date.now(); setTimeout(()=>{ if(pingAt){ pingAt=0; toast('No reply in 5 s — ESP32 offline?'); log('Ping timed out'); } },5000); } };
+$('bTest').onclick = ()=>{ if(send('test')) toast('Watch the relays click one by one'); };
+$('bRefresh').onclick = ()=>{ if(send('state')) toast('Asking for fresh status'); };
+$('bRestart').onclick = async ()=>{ if(await ask('Restart ESP32?','All relays turn off for about 10 seconds while it restarts.')) { if(send('restart')) toast('Restarting… back in ~10 s'); } };
+$('logClear').onclick = ()=>{ $('log').innerHTML=''; };
+
+/* nav */
+const pages=['home','diag','set'];
+function go(p){
+  pages.forEach(x=>$('p-'+x).classList.toggle('on',x===p));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+  $('ind').style.transform='translateX('+(pages.indexOf(p)*100)+'%)';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.p));
+
+/* settings */
+function fillForm(){ $('fHost').value=cfg.host; $('fPort').value=cfg.port||'8884'; $('fUser').value=cfg.user; $('fPass').value=cfg.pass; $('fDev').value=cfg.dev;
+  $('topicHint').textContent=base()+'cmd · state · status · log'; $('houseName').textContent=cfg.dev; $('welcome').hidden=!!cfg.host; }
+$('form').addEventListener('submit', e=>{
+  e.preventDefault();
+  cfg = {host:$('fHost').value.trim(), port:$('fPort').value.trim()||'8884', user:$('fUser').value.trim(), pass:$('fPass').value, dev:($('fDev').value.trim()||'gangadhar-house')};
+  try{ localStorage.setItem('bujji.cfg', JSON.stringify(cfg)); }catch(err){ toast('Could not save on this phone'); }
+  st=null; fillForm(); connect(); go('home');
+});
+$('bForget').onclick = async ()=>{ if(await ask('Forget settings?','Removes the cloud details from this phone.')){ try{localStorage.removeItem('bujji.cfg');}catch(e){} cfg={host:'',port:'8884',user:'',pass:'',dev:'gangadhar-house'}; fillForm(); connect(); } };
+window.addEventListener('online', ()=>{ log('Phone back online'); render(); });
+window.addEventListener('offline', ()=>{ log('Phone lost internet'); render(); });
+setInterval(renderDiag, 5000);
+
+/* start */
+greet(); fillForm(); render();
+setTimeout(()=>$('splash').classList.add('gone'), 900);
+if(!cfg.host) go('set'); else connect();
+if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
