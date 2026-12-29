@@ -1,6 +1,6 @@
 // Bujji Home service worker (v2.1): makes the app installable and lets it open offline.
 // v2.1: new cache name so phones drop the old v2.0 files; same-origin shell only.
-const CACHE = 'bujji-v2.6';   // v2.6
+const CACHE = 'bujji-v2.7';   // v2.7
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 const MQTT_LIB = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
 

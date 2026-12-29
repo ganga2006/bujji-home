@@ -191,6 +191,11 @@ nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;st
 .seg button.on{background:rgba(255,255,255,.14);color:#fff}
 select{width:100%;height:48px;border-radius:14px;padding:0 12px;font-size:16px;background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--ink)}
 input[type=time]{color-scheme:dark}
+input[type=file]{height:auto;padding:11px 12px;font-size:14px}
+input[type=file]::file-selector-button{font:inherit;font-weight:600;color:#fff;border:0;border-radius:10px;padding:7px 12px;margin-right:10px;background:linear-gradient(135deg,#7c5cff,#ff3d8b)}
+.otaBox{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.prog{height:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:14px}
+.prog span{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#7c5cff,#ff3d8b,#ffb347);transition:width .35s}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .tgl{position:relative;width:52px;height:30px;flex:none}
 .tgl input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
@@ -339,6 +344,21 @@ input[type=time]{color-scheme:dark}
       <p class="hint" style="margin:0 0 10px" id="fwNow">Running: —</p>
       <button class="btn pri" type="button" id="bUpdate" style="width:100%" disabled>Open update page</button>
       <p class="hint" id="fwWhy">Waiting for the ESP32's status…</p>
+      <!-- v2.7: update from anywhere, through the EMQX cloud (firmware v3.2+) -->
+      <div class="otaBox">
+        <b style="font-size:14.5px">Update from anywhere</b>
+        <p class="hint" style="margin-top:2px">Works from any internet connection, even when you're away from home. The file goes through the EMQX cloud in small checked pieces.</p>
+        <label for="otaFile">Program file (bujji_home.ino.bin)</label>
+        <input id="otaFile" type="file" accept=".bin,application/octet-stream">
+        <label for="otaPass">Update password (OTA_PASSWORD)</label>
+        <input id="otaPass" type="password" maxlength="64" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Not saved, and never sent">
+        <div class="prog" aria-hidden="true"><span id="otaBar"></span></div>
+        <p class="hint" id="otaTxt" role="status">Takes about 2–4 minutes. The relays keep working, and if anything goes wrong, the old code keeps running.</p>
+        <div class="actions" style="margin-top:12px">
+          <button class="btn pri" type="button" id="otaGo">Upload over the cloud</button>
+          <button class="btn danger" type="button" id="otaStop" hidden>Cancel</button>
+        </div>
+      </div>
       <details><summary>Update from the browser (phone or PC)</summary><ol>
         <li>On the PC, open the new <code>bujji_home.ino</code> in Arduino IDE. Type your passwords into it as before, and keep the same settings: <b>ESP32 Dev Module</b>, Partition <b>Minimal SPIFFS (1.9MB APP with OTA)</b>.</li>
         <li><b>Sketch → Export Compiled Binary</b>. Then <b>Sketch → Show Sketch Folder</b> → <code>build/esp32.esp32.esp32/</code>. Use <code>bujji_home.ino.bin</code>, not the files called <code>.merged</code>, <code>.bootloader</code> or <code>.partitions</code>.</li>
@@ -355,13 +375,14 @@ input[type=time]{color-scheme:dark}
       <details><summary>Important: keep updates working</summary><ol>
         <li>Every new version must keep the update feature: the <code>OTA_PASSWORD</code> line and the <code>ArduinoOTA</code> / <code>/update</code> parts. Code without them needs USB again for the next update.</li>
         <li>Keep the same Partition Scheme. If you switch to "Huge APP", WiFi updates stop working.</li>
-        <li>Only the very first flash of v3.1 needs USB. Every update after that can go over WiFi.</li></ol></details>
+        <li>Only the very first flash (v3.2) needs USB. Every update after that can go over WiFi or the cloud.</li>
+        <li>For "Update from anywhere": the same <b>Export Compiled Binary</b> file, the same password. The ESP32 refuses a wrong password, a wrong file, or a file damaged on the way.</li></ol></details>
     </div>
     <div class="card">
       <p class="hint" id="installState" style="margin:0 0 8px"></p><!-- v2.1: shows whether the app is installed -->
       <details><summary>Install on your phone</summary>
         <ol><li>Open this page in Chrome on Android.</li><li>Tap the <b>Install Bujji Home app</b> button on Home, or Chrome ⋮ → <b>Install app</b> (older Chrome: <b>Add to Home screen</b> → <b>Install</b>).</li><li>Open Bujji Home from the home screen. It runs full screen like an app.</li></ol></details>
-      <details><summary>About</summary><p>Bujji Home app v2.6 · ESP32 + VC-02 voice + 4 relays. Works anywhere through the free EMQX Cloud Serverless broker.</p></details>
+      <details><summary>About</summary><p>Bujji Home app v2.7 · ESP32 + VC-02 voice + 4 relays. Works anywhere through the free EMQX Cloud Serverless broker.</p></details>
     </div>
   </section>
 </div>
@@ -525,7 +546,7 @@ function connect(){
     clean:true, reconnectPeriod:4000, connectTimeout:10000, keepalive:30});
   client.on('connect', ()=>{
     brokerOk=true; log('Cloud connected'); toast('Connected to EMQX');
-    client.subscribe([base()+'state', base()+'status', base()+'log'], {qos:1});
+    client.subscribe([base()+'state', base()+'status', base()+'log', base()+'otaack'], {qos:1});   // v2.7: otaack
     client.publish(base()+'cmd','state',{qos:1}); render();
   });
   client.on('reconnect', ()=>log('Reconnecting…'));
@@ -533,6 +554,7 @@ function connect(){
   client.on('error', e=>{ log('Error: '+(e && e.message || e)); if(/auth|Not authorized|Bad user/i.test(String(e&&e.message))) toast('Wrong username or password'); });
   client.on('message', (topic, buf)=>{
     const msg = typeof buf === 'string' ? buf : new TextDecoder().decode(buf);
+    if(topic.endsWith('/otaack')){ otaOnAck(msg); return; }   // v2.7
     if(topic.endsWith('/status')){ espOnline = msg==='online'; log('ESP32 '+msg); }
     else if(topic.endsWith('/state')){
       try{ st = JSON.parse(msg); lastStateAt=Date.now(); }catch(e){ log('Bad state JSON'); }
@@ -573,6 +595,93 @@ $('scenes').addEventListener('click', e=>{
 $('bPing').onclick = ()=>{ if(send('ping')){ pingAt=Date.now(); setTimeout(()=>{ if(pingAt){ pingAt=0; toast('No reply in 5 s — ESP32 offline?'); log('Ping timed out'); } },5000); } };
 $('bTest').onclick = ()=>{ if(send('test')) toast('Watch the relays click one by one'); };
 $('bRefresh').onclick = ()=>{ if(send('state')) toast('Asking for fresh status'); };
+/* v2.7 cloud update */
+/* ---------- v2.7: update from anywhere (cloud OTA through EMQX) ----------
+   1. cmd "ota-begin<US>size<US>sha256<US>hmac"   hmac = HMAC-SHA256(password, "sha256:size")
+   2. ESP32 answers on otaack: "next:<offset>" | "done" | "fail:<reason>"
+   3. pieces on .../ota = 4-byte little-endian offset + up to 4096 bytes
+   Stop-and-wait: one piece in flight; a piece is re-sent only when no answer comes in 8 s. */
+const OTA_PIECE = 4096;
+let ota = null;
+const hexOf = buf => [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+function otaUi(pct, text, busy){
+  $('otaBar').style.width = Math.max(0,Math.min(100,pct))+'%';
+  $('otaTxt').textContent = text;
+  $('otaGo').disabled = !!busy; $('otaStop').hidden = !busy;
+  $('otaFile').disabled = $('otaPass').disabled = !!busy;
+}
+async function otaStart(){
+  const f = $('otaFile').files[0], pw = $('otaPass').value;
+  if(!f){ toast('Choose bujji_home.ino.bin first'); return; }
+  if(!/\.bin$/i.test(f.name) || /(bootloader|partitions|merged|boot_app0)/i.test(f.name)){ toast('Choose bujji_home.ino.bin, not the bootloader, partitions or merged file'); return; }
+  if(pw.length < 8){ toast('Type your update password (8+ characters)'); return; }
+  if(!client || !brokerOk){ toast('Cloud not connected'); return; }
+  if(espOnline === false || !st){ toast('ESP32 is offline'); return; }
+  if(!st.cota){ toast('This ESP32 needs firmware v3.2 first (USB or the update page)'); return; }
+  if(st.ota === false){ toast('Updates are off on the ESP32: set OTA_PASSWORD and flash once'); return; }
+  if(!window.crypto || !crypto.subtle){ toast('This browser cannot check files (needs https)'); return; }
+  const bin = new Uint8Array(await f.arrayBuffer());
+  if(bin.length < 100000 || bin[0]!==0xE9 || bin[32]!==0x32 || bin[33]!==0x54 || bin[34]!==0xCD || bin[35]!==0xAB){
+    toast('That file is not an ESP32 program. Choose bujji_home.ino.bin'); return;
+  }
+  const sha = hexOf(await crypto.subtle.digest('SHA-256', bin));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), {name:'HMAC', hash:'SHA-256'}, false, ['sign']);
+  const mac = hexOf(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(sha+':'+bin.length)));
+  const kb = Math.round(bin.length/1024);
+  if(!await ask('Update the ESP32?', `Install ${f.name} (${kb} KB) on the ESP32, now running v${st.fw||'?'}. Takes about 2–4 minutes. Keep this app open. The relays keep working, and the old code stays if anything fails.`)) return;
+  ota = {bin, sha, mac, next:-1, tries:0, t:0, at:Date.now()};
+  otaBegin();
+}
+function otaArm(retry){
+  clearTimeout(ota.t);
+  ota.t = setTimeout(()=>{
+    if(!ota) return;
+    if(++ota.tries > 8){ otaEnd(false, 'The ESP32 stopped answering. Nothing changed. Check that it is online and try again.'); return; }
+    retry();
+  }, 8000);
+}
+function otaBegin(){
+  client.publish(base()+'cmd', ['ota-begin', ota.bin.length, ota.sha, ota.mac].join('\x1f'), {qos:1});
+  log('→ cloud update start ('+Math.round(ota.bin.length/1024)+' KB)');
+  otaUi(0, 'Asking the ESP32 to get ready…', true);
+  otaArm(otaBegin);
+}
+function otaPiece(off){
+  const end = Math.min(off + OTA_PIECE, ota.bin.length);
+  const pkt = new Uint8Array(4 + end - off);
+  new DataView(pkt.buffer).setUint32(0, off, true);
+  pkt.set(ota.bin.subarray(off, end), 4);
+  client.publish(base()+'ota', pkt, {qos:0});
+  otaArm(()=>otaPiece(off));
+}
+function otaOnAck(msg){
+  if(!ota) return;
+  if(msg.startsWith('next:')){
+    const off = parseInt(msg.slice(5), 10);
+    if(!(off >= 0 && off < ota.bin.length)) return;
+    if(off === ota.next) return;              // already sent that piece; the timer re-sends it if needed
+    ota.next = off; ota.tries = 0;
+    const pct = Math.floor(off / ota.bin.length * 100), secs = (Date.now() - ota.at) / 1000;
+    const left = off > 0 ? Math.round(secs / off * (ota.bin.length - off)) : 0;
+    otaUi(pct, `Uploading… ${pct}% · ${Math.round(off/1024)} of ${Math.round(ota.bin.length/1024)} KB` + (left ? ` · about ${left >= 90 ? Math.round(left/60)+' min' : left+' s'} left` : ''), true);
+    otaPiece(off);
+  } else if(msg === 'done'){
+    otaEnd(true, 'Installed and checked. The ESP32 is restarting with the new code. This card shows the new version in about 20 s.');
+  } else if(msg.startsWith('fail:')){
+    otaEnd(false, 'Stopped: ' + msg.slice(5) + '. Nothing changed.');
+  }
+}
+function otaEnd(ok, text){
+  if(ota) clearTimeout(ota.t);
+  ota = null;
+  otaUi(ok ? 100 : 0, text, false);
+  toast(ok ? 'Update installed' : 'Update stopped');
+  log((ok ? '✓ ' : '× ') + text);
+  if(ok){ $('otaPass').value = ''; $('otaFile').value = ''; }
+}
+$('otaGo').onclick = ()=>{ otaStart().catch(e=>{ toast('Could not read the file'); log('cloud update error: '+e); }); };
+$('otaStop').onclick = ()=>{ if(!ota) return; client.publish(base()+'cmd', 'ota-abort', {qos:1}); otaEnd(false, 'Cancelled. Nothing changed.'); };
+
 $('bUpdate').onclick = ()=>{ if(st && st.ip) window.open('http://'+st.ip+'/update','_blank','noopener'); };   // v2.6
 $('bRestart').onclick = async ()=>{ if(await ask('Restart ESP32?','All relays turn off for about 10 seconds while it restarts.')) { if(send('restart')) toast('Restarting… back in ~10 s'); } };
 $('logClear').onclick = ()=>{ $('log').innerHTML=''; };
@@ -706,7 +815,7 @@ function renderFw(){
   if(st.fw && lastFw && st.fw!==lastFw){ toast('ESP32 updated to v'+st.fw); log('ESP32 now running v'+st.fw); }
   if(st.fw) lastFw = st.fw;
   now.textContent = 'Running: v'+(st.fw||'?')+(st.ip?' · '+st.ip:'')+(st.reset?' · last restart: '+st.reset:'');
-  if(st.ota===undefined){ b.disabled=true; why.textContent='This ESP32 has firmware older than v3.1. Flash v3.1 by USB once (Partition: Minimal SPIFFS) to turn on WiFi updates.'; return; }
+  if(st.ota===undefined){ b.disabled=true; why.textContent='This ESP32 has firmware older than v3.1. Flash v3.2 by USB once (Partition: Minimal SPIFFS) to turn on updates.'; return; }
   if(!st.ota){ b.disabled=true; why.textContent='WiFi updates are off: set OTA_PASSWORD (8+ characters) in the code and flash it by USB once.'; return; }
   if(!st.ip){ b.disabled=true; why.textContent='The ESP32 has no WiFi address yet.'; return; }
   b.disabled = espOnline===false;
