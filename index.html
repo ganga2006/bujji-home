@@ -333,11 +333,35 @@ input[type=time]{color-scheme:dark}
       </form>
       <p class="hint">The ESP32 keeps up to 4 networks and uses whichever is in range. If none works, it opens its own hotspot <code>BujjiHome-Setup</code> (password <code>bujjihome</code>): join it on your phone and the WiFi page opens, or go to <code>192.168.4.1/wifi</code>.</p>
     </div>
+    <!-- v2.6: update the ESP32's code over WiFi (firmware v3.1+) -->
+    <div class="card" id="fwCard">
+      <h3 style="font-size:15px;margin-bottom:2px">Update ESP32 code</h3>
+      <p class="hint" style="margin:0 0 10px" id="fwNow">Running: —</p>
+      <button class="btn pri" type="button" id="bUpdate" style="width:100%" disabled>Open update page</button>
+      <p class="hint" id="fwWhy">Waiting for the ESP32's status…</p>
+      <details><summary>Update from the browser (phone or PC)</summary><ol>
+        <li>On the PC, open the new <code>bujji_home.ino</code> in Arduino IDE. Type your passwords into it as before, and keep the same settings: <b>ESP32 Dev Module</b>, Partition <b>Minimal SPIFFS (1.9MB APP with OTA)</b>.</li>
+        <li><b>Sketch → Export Compiled Binary</b>. Then <b>Sketch → Show Sketch Folder</b> → <code>build/esp32.esp32.esp32/</code>. Use <code>bujji_home.ino.bin</code>, not the files called <code>.merged</code>, <code>.bootloader</code> or <code>.partitions</code>.</li>
+        <li>Put the device you'll upload from on the same WiFi as the ESP32. If the ESP32 is on your phone's hotspot, a PC joined to that hotspot works, and so does the phone itself. To upload from the phone, copy the .bin to it first (Drive, USB or WhatsApp to yourself).</li>
+        <li>Tap <b>Open update page</b> here. Log in as <code>admin</code> with your update password (<code>OTA_PASSWORD</code> in the code).</li>
+        <li>Choose the .bin and tap <b>Upload &amp; update</b>. Keep the page open for about a minute, until it says <b>Done</b>. The ESP32 restarts by itself and the relays stay exactly as they were.</li>
+        <li>This card then shows the new version. If an upload fails or gets cut off, nothing changes: the old code keeps running.</li></ol></details>
+      <details><summary>Update straight from Arduino IDE</summary><ol>
+        <li>Put the PC on the same WiFi or hotspot as the ESP32.</li>
+        <li><b>Tools → Port</b> → under <b>Network ports</b> pick <b>bujji-home at 192.168.x.x</b>. If it doesn't show up, wait a minute or restart the IDE.</li>
+        <li>Click <b>Upload</b> and type your update password when asked.</li>
+        <li>Serial Monitor doesn't work over WiFi, so watch <b>Diagnose → Log</b> in this app instead.</li></ol></details>
+      <details><summary>Can I paste code here instead?</summary><p>No. The ESP32 can't read <code>.ino</code> code itself. It runs only the compiled program (<code>.bin</code>), and only Arduino IDE (or arduino-cli) on a PC can make that. So: change the code on the PC, export the .bin, and upload it here. You don't need USB or to unplug anything.</p></details>
+      <details><summary>Important: keep updates working</summary><ol>
+        <li>Every new version must keep the update feature: the <code>OTA_PASSWORD</code> line and the <code>ArduinoOTA</code> / <code>/update</code> parts. Code without them needs USB again for the next update.</li>
+        <li>Keep the same Partition Scheme. If you switch to "Huge APP", WiFi updates stop working.</li>
+        <li>Only the very first flash of v3.1 needs USB. Every update after that can go over WiFi.</li></ol></details>
+    </div>
     <div class="card">
       <p class="hint" id="installState" style="margin:0 0 8px"></p><!-- v2.1: shows whether the app is installed -->
       <details><summary>Install on your phone</summary>
         <ol><li>Open this page in Chrome on Android.</li><li>Tap the <b>Install Bujji Home app</b> button on Home, or Chrome ⋮ → <b>Install app</b> (older Chrome: <b>Add to Home screen</b> → <b>Install</b>).</li><li>Open Bujji Home from the home screen. It runs full screen like an app.</li></ol></details>
-      <details><summary>About</summary><p>Bujji Home app v2.5 · ESP32 + VC-02 voice + 4 relays. Works anywhere through the free EMQX Cloud Serverless broker.</p></details>
+      <details><summary>About</summary><p>Bujji Home app v2.6 · ESP32 + VC-02 voice + 4 relays. Works anywhere through the free EMQX Cloud Serverless broker.</p></details>
     </div>
   </section>
 </div>
@@ -452,6 +476,7 @@ function render(){
   renderDiag();
   renderAuto();   // v2.2
   renderWifi();   // v2.3
+  renderFw();     // v2.6
 }
 
 function renderDiag(){
@@ -464,6 +489,7 @@ function renderDiag(){
     ['WiFi signal at home', !st?'idle': st.rssi>=-70?'ok': st.rssi>=-80?'warn':'bad', !st?'—': st.rssi+' dBm'+(st.rssi<-80?' — too weak':st.rssi<-70?' — fair':' — good')],
     ['VC-02 voice link', !st?'idle': st.vc>0?'ok':'warn', !st?'—': st.vc>0? st.vc+' bytes received':'No bytes yet — say a command, check TX1→GPIO16'],
     ...(st && st.oled===undefined ? [] : [['OLED display', !st?'idle': st.oled?'ok':'warn', !st?'—': st.oled?'Working':'Not found — check SDA/SCK wires']]),   // v2.5: hidden when the ESP32 has no OLED
+    ...(st && st.reset ? [['Power supply', /low voltage/.test(st.reset)?'warn':'ok', /low voltage/.test(st.reset)?'Last restart was from low voltage. Use a better 5 V 2 A adapter':'No low-voltage resets']] : []),   // v2.6
     /* v2.1: Google Home / SmartThings (Bixby) link through Sinric Pro */
     ['Google / Bixby link', !st||st.sinric==null?'idle': st.sinric?'ok':'warn', !st?'—': st.sinric==null?'Not set up — add Sinric Pro keys in the firmware': st.sinric?'Sinric Pro connected: Google Home and SmartThings can switch the relays':'Sinric Pro not connected — check App Key / Secret']
   ];
@@ -481,7 +507,8 @@ function renderDiag(){
     ['Free memory', s.heap? Math.round(s.heap/1024)+' KB':'—'], ['VC-02 bytes', s.vc!=null?s.vc:'—'],
     ['Last voice', s.voice||'—'], ['Ping', latency!=null? latency+' ms':'—'],
     ['Cloud reconnects', s.reconn!=null?s.reconn:'—'], ['Firmware', s.fw?('v'+s.fw):'—'],
-    ['ESP32 clock', s.time||'not synced yet'], ['Power-cut restore', s.restore==null?'—':(s.restore?'On':'Off')]   // v2.2
+    ['ESP32 clock', s.time||'not synced yet'], ['Power-cut restore', s.restore==null?'—':(s.restore?'On':'Off')],   // v2.2
+    ['Last restart', s.reset||'—'], ['WiFi updates', s.ota==null?'needs v3.1': s.ota?'Ready':'Off']   // v2.6
   ];
   $('stats').innerHTML = stats.map(x=>`<div class="stat"><small>${x[0]}</small><b>${x[2]?x[1]:esc(x[1])}</b></div>`).join('');
 }
@@ -546,6 +573,7 @@ $('scenes').addEventListener('click', e=>{
 $('bPing').onclick = ()=>{ if(send('ping')){ pingAt=Date.now(); setTimeout(()=>{ if(pingAt){ pingAt=0; toast('No reply in 5 s — ESP32 offline?'); log('Ping timed out'); } },5000); } };
 $('bTest').onclick = ()=>{ if(send('test')) toast('Watch the relays click one by one'); };
 $('bRefresh').onclick = ()=>{ if(send('state')) toast('Asking for fresh status'); };
+$('bUpdate').onclick = ()=>{ if(st && st.ip) window.open('http://'+st.ip+'/update','_blank','noopener'); };   // v2.6
 $('bRestart').onclick = async ()=>{ if(await ask('Restart ESP32?','All relays turn off for about 10 seconds while it restarts.')) { if(send('restart')) toast('Restarting… back in ~10 s'); } };
 $('logClear').onclick = ()=>{ $('log').innerHTML=''; };
 
@@ -670,6 +698,21 @@ setInterval(()=>{ renderActivity(); render(); }, 30000);
 
 /* ================= v2.3: ESP32 WIFI FROM THE APP ================= */
 const US = '\x1f';   // field separator the firmware expects (keeps upper/lower case)
+/* ---------- v2.6: ESP32 code update over WiFi ---------- */
+let lastFw = null;
+function renderFw(){
+  const b=$('bUpdate'), now=$('fwNow'), why=$('fwWhy');
+  if(!st){ now.textContent='Running: —'; why.textContent='Waiting for the ESP32\'s status…'; b.disabled=true; return; }
+  if(st.fw && lastFw && st.fw!==lastFw){ toast('ESP32 updated to v'+st.fw); log('ESP32 now running v'+st.fw); }
+  if(st.fw) lastFw = st.fw;
+  now.textContent = 'Running: v'+(st.fw||'?')+(st.ip?' · '+st.ip:'')+(st.reset?' · last restart: '+st.reset:'');
+  if(st.ota===undefined){ b.disabled=true; why.textContent='This ESP32 has firmware older than v3.1. Flash v3.1 by USB once (Partition: Minimal SPIFFS) to turn on WiFi updates.'; return; }
+  if(!st.ota){ b.disabled=true; why.textContent='WiFi updates are off: set OTA_PASSWORD (8+ characters) in the code and flash it by USB once.'; return; }
+  if(!st.ip){ b.disabled=true; why.textContent='The ESP32 has no WiFi address yet.'; return; }
+  b.disabled = espOnline===false;
+  why.textContent = espOnline===false ? 'ESP32 is offline right now.' :
+    'Opens http://'+st.ip+'/update. Works only from a phone or PC on the same WiFi as the ESP32.';
+}
 function renderWifi(){
   const nets = st && Array.isArray(st.nets) ? st.nets : null;
   $('wifiNow').textContent = 'Connected to: ' + (st && st.ssid ? st.ssid : '—');
